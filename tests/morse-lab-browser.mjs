@@ -32,7 +32,7 @@ try{
  const q=()=>ev('document.querySelector("#questionNo").textContent');
  const answer=()=>ev('document.querySelector("#feedback").textContent.replace(/^.*?[:：]\\s*/,"")');
  await send('Page.enable');await send('Runtime.enable');
- await send('Page.addScriptToEvaluateOnNewDocument',{source:'window.__audioProbe={osc:0,gains:[],targets:[]};window.__sessionTypes=[];Object.defineProperty(navigator,"audioSession",{configurable:true,value:{get type(){return window.__sessionTypes.at(-1)||"auto"},set type(v){window.__sessionTypes.push(v)}}});const ac=AudioContext.prototype;const cg=ac.createGain;ac.createGain=function(){const n=cg.call(this);window.__audioProbe.gains.push(n);return n};const co=ac.createOscillator;ac.createOscillator=function(){window.__audioProbe.osc++;return co.call(this)};const st=AudioParam.prototype.setTargetAtTime;AudioParam.prototype.setTargetAtTime=function(...a){window.__audioProbe.targets.push(a[0]);return st.apply(this,a)};'});
+ await send('Page.addScriptToEvaluateOnNewDocument',{source:'window.__audioProbe={osc:0,gains:[],targets:[]};const mp=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){window.__mediaProbe=this;return mp.call(this)};window.__sessionTypes=[];Object.defineProperty(navigator,"audioSession",{configurable:true,value:{get type(){return window.__sessionTypes.at(-1)||"auto"},set type(v){window.__sessionTypes.push(v)}}});const ac=AudioContext.prototype;const cg=ac.createGain;ac.createGain=function(){const n=cg.call(this);window.__audioProbe.gains.push(n);return n};const co=ac.createOscillator;ac.createOscillator=function(){window.__audioProbe.osc++;return co.call(this)};const st=AudioParam.prototype.setTargetAtTime;AudioParam.prototype.setTargetAtTime=function(...a){window.__audioProbe.targets.push(a[0]);return st.apply(this,a)};'});
  const viewport=async (width,height,mobile)=>{await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile,screenWidth:width,screenHeight:height});await sleep(80)};
  await viewport(390,700,true);await send('Page.navigate',{url});for(let i=0;i<80;i++){if(await ev('document.querySelector("#morse")?.children.length>0').catch(()=>false))break;await sleep(100)}
  assert(await ev('document.querySelector("#morse").children.length>0'),'initial problem');
@@ -79,13 +79,13 @@ try{
  await click('#settingsOpen');
  await click('[data-theme-mode="dark"]');assert.equal(await ev('document.documentElement.dataset.theme'),'dark');assert.equal(await ev('getComputedStyle(document.documentElement).colorScheme'),'dark');
  await click('[data-theme-mode="light"]');assert.equal(await ev('getComputedStyle(document.documentElement).colorScheme'),'light');
- await click('[data-theme-mode="system"]');assert.equal(await ev('document.documentElement.dataset.theme||""'),'');
+ await click('[data-theme-mode="system"]');assert.equal(await ev('document.documentElement.dataset.theme||""'),'');await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:'dark'}]});assert.equal(await ev('getComputedStyle(document.documentElement).colorScheme'),'dark');await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:'light'}]});assert.equal(await ev('getComputedStyle(document.documentElement).colorScheme'),'light');
  await click('[data-theme-mode="dark"]');
  await sel('audioMode','background');assert.equal(await ev('navigator.audioSession.type'),'ambient','exclusive session only on actual play');
  await click('#settingsClose');await click('#play');await sleep(350);
- assert.equal(await ev('navigator.audioSession.type'),'playback');
+ assert.equal(await ev('navigator.audioSession.type'),'playback');assert(await ev('window.__mediaProbe instanceof HTMLAudioElement && window.__mediaProbe.currentTime>0 && Number.isFinite(window.__mediaProbe.duration) && window.__mediaProbe.duration>0 && window.__mediaProbe.src.startsWith("blob:")'),'actual finite media playback');
  assert.equal(await ev('document.querySelector("#stop").disabled'),false);
- await click('#stop');assert.equal(await ev('navigator.audioSession.type'),'ambient');assert(await ev('document.querySelector("#stop").disabled'));
+ await click('#stop');assert.equal(await ev('window.__mediaProbe.paused'),true);assert.equal(await ev('navigator.audioSession.type'),'ambient');assert(await ev('document.querySelector("#stop").disabled'));
  await send('Page.reload');for(let i=0;i<60;i++){if(await ev('document.querySelector("#morse")?.children.length>0').catch(()=>false))break;await sleep(100)}
  assert.equal(await ev('document.documentElement.dataset.theme'),'dark');
  assert.equal(await ev('document.querySelector("#audioMode").value'),'background');

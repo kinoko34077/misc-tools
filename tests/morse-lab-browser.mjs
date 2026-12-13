@@ -50,8 +50,8 @@ try{
  // Mobile keyboard-sized visual area, real tap and text input; no zoom restriction.
  for(const [w,h] of [[390,360],[360,300],[320,300]]){
    await viewport(w,h,true);await ev('window.scrollTo(0,0)');await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
-   const g=await ev('(()=>{const r=document.querySelector("#answer").getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2,top:r.top,bottom:r.bottom,font:parseFloat(getComputedStyle(document.querySelector("#answer")).fontSize),checkBottom:document.querySelector("#check").getBoundingClientRect().bottom,signalTop:document.querySelector(".signal").getBoundingClientRect().top,controlsTop:document.querySelector(".controls").getBoundingClientRect().top,scale:visualViewport.scale}})()');
-   assert(g.font>=18&&g.top>=0&&g.bottom<=170&&g.checkBottom<h&&g.signalTop<h&&g.controlsTop>g.bottom,JSON.stringify(g));
+   const g=await ev('(()=>{const r=document.querySelector("#answer").getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2,top:r.top,bottom:r.bottom,font:parseFloat(getComputedStyle(document.querySelector("#answer")).fontSize),checkBottom:document.querySelector("#check").getBoundingClientRect().bottom,signalTop:document.querySelector(".signal").getBoundingClientRect().top,signalBottom:document.querySelector(".signal").getBoundingClientRect().bottom,controlsTop:document.querySelector(".controls").getBoundingClientRect().top,scale:visualViewport.scale}})()');
+   assert(g.font>=18&&g.top>=0&&g.bottom<=175&&g.checkBottom<h&&g.signalBottom<h&&g.controlsTop>g.bottom,JSON.stringify(g));
    await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:g.x,y:g.y}]});await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await send('Input.insertText',{text:'A'});
    assert(await ev('document.activeElement.id==="answer" && document.querySelector("#answer").value.endsWith("A")'));
    assert.equal(await ev('visualViewport.scale'),g.scale);

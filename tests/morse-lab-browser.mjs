@@ -80,10 +80,38 @@ try{
  for(let j=0;j<80;j++){await ev('document.querySelector("#next").click();document.querySelector("#reveal").click()');const a=await answer();assert(a.length>=1&&a.length<=10);lengths.add(a.length)}
  assert(lengths.size>=5,'random length variation');
  await ev('(()=>{const cs=[...document.querySelectorAll("#types input")];if(!cs[0].checked)cs[0].click();for(let i=1;i<3;i++)if(cs[i].checked)cs[i].click()})()');
+ // Expanded bank and exhaustive fixed-length draw: no repeats until exhaustion.
+ await sel('category','words');
+ const bank=await ev('import("./word-bank.mjs").then(({WORDS})=>({count:WORDS.length,unique:new Set(WORDS).size,valid:WORDS.every(w=>/^[A-Z]{3,11}$/.test(w)),counts:Object.fromEntries(Array.from({length:9},(_,i)=>[i+3,WORDS.filter(w=>w.length===i+3).length]))}))');
+ assert.equal(bank.count,7359);assert.equal(bank.unique,bank.count);assert(bank.valid);
+ assert.deepEqual(bank.counts,{'3':334,'4':728,'5':1001,'6':1142,'7':1182,'8':1037,'9':878,'10':640,'11':417});
+ await sel('length','4');assert(await ev('document.querySelector("#randomRange").hidden'));
+ const cycle=await ev('(async()=>{const {WORDS}=await import("./word-bank.mjs");const remaining=new Set(WORDS.filter(w=>w.length===4));const draws=[];let diversity=true;for(let i=0;i<=728;i++){document.querySelector("#next").click();document.querySelector("#reveal").click();const w=document.querySelector("#feedback").textContent.replace(/^.*?[:：]\\s*/,"");if(i<728){if(draws.length&&[...remaining].some(x=>x[0]!==draws.at(-1)[0])&&w[0]===draws.at(-1)[0])diversity=false;remaining.delete(w)}draws.push(w)}return {count:new Set(draws.slice(0,728)).size,remaining:remaining.size,diversity,boundary:draws[727]!==draws[728],initialBoundary:draws[727][0]!==draws[728][0]}})()');
+ assert.deepEqual(cycle,{count:728,remaining:0,diversity:true,boundary:true,initialBoundary:true});
+ // Independent, inclusive random ranges, equal bounds, crossing, draft preservation.
+ await sel('length','random');assert.equal(await ev('document.querySelector("#randomRange").hidden'),false);
+ await sel('lengthMin','6');await sel('lengthMax','8');
+ const sampled=await ev('(()=>{const out=[];for(let i=0;i<90;i++){document.querySelector("#next").click();document.querySelector("#reveal").click();out.push(document.querySelector("#feedback").textContent.replace(/^.*?[:：]\\s*/,""))}return out})()');
+ assert(sampled.every(w=>/^[A-Z]{6,8}$/.test(w)));assert.equal(new Set(sampled).size,sampled.length);assert.equal(new Set(sampled.map(w=>w.length)).size,3);
+ await ev('document.querySelector("#next").click()');await input('answer','DRAFT');const rangeQuestion=await q();
+ await sel('lengthMin','9');assert.equal(await ev('document.querySelector("#lengthMax").value'),'9');
+ assert.equal(await q(),rangeQuestion);assert.equal(await ev('document.querySelector("#answer").value'),'DRAFT');
+ await ev('document.querySelector("#next").click();document.querySelector("#reveal").click()');assert.equal((await answer()).length,9);
+ await sel('lengthMax','5');assert.equal(await ev('document.querySelector("#lengthMin").value'),'5');
+ await sel('category','characters');await sel('length','random');
+ assert.equal(await ev('document.querySelector("#lengthMin").value'),'1');assert.equal(await ev('document.querySelector("#lengthMax").value'),'10');
+ await sel('lengthMin','2');await sel('lengthMax','4');
+ const strings=await ev('(()=>{const out=[];for(let i=0;i<60;i++){document.querySelector("#next").click();document.querySelector("#reveal").click();out.push(document.querySelector("#feedback").textContent.replace(/^.*?[:：]\\s*/,""))}return out})()');
+ assert(strings.every(w=>/^[A-Z]{2,4}$/.test(w)));assert.equal(new Set(strings.map(w=>w.length)).size,3);
+ await viewport(320,568,true);assert(await ev('(()=>{const r=document.querySelector("#randomRange").getBoundingClientRect(),a=document.querySelector("#lengthMin").getBoundingClientRect(),b=document.querySelector("#lengthMax").getBoundingClientRect();return a.width>0&&b.width>0&&a.right<b.left&&b.right<=r.right&&document.documentElement.scrollWidth<=innerWidth})()'));
+ await viewport(390,700,true);
+ await sel('category','words');assert.equal(await ev('document.querySelector("#lengthMin").value'),'5');assert.equal(await ev('document.querySelector("#lengthMax").value'),'5');
+ await sel('lengthMin','3');await sel('lengthMax','11');
+ await sel('category','characters');assert.equal(await ev('document.querySelector("#lengthMin").value'),'2');assert.equal(await ev('document.querySelector("#lengthMax").value'),'4');await sel('lengthMin','1');await sel('lengthMax','10');
  await sel('category','words');await sel('length','random');let wordLengths=new Set();
  for(let j=0;j<25;j++){await ev('document.querySelector("#next").click();document.querySelector("#reveal").click()');const a=await answer();assert(/^[A-Z]{3,}$/.test(a));wordLengths.add(a.length)}
  assert(wordLengths.size>=2);
- await sel('category','phrases');assert(await ev('document.querySelector("#lengthSetting").hidden'));assert.equal(await ev('document.querySelector("#characterSetting").hidden'),false);
+ await sel('category','phrases');assert(await ev('document.querySelector("#randomRange").hidden'));assert(await ev('document.querySelector("#lengthSetting").hidden'));assert.equal(await ev('document.querySelector("#characterSetting").hidden'),false);
  for(let i=0;i<12;i++){await ev('document.querySelector("#next").click();document.querySelector("#reveal").click()');assert(/^[A-Z ]+$/.test(await answer()),'phrase respects letters-only selection')}
  await ev('(()=>{const cs=[...document.querySelectorAll("#types input")];if(!cs[1].checked)cs[1].click();if(!cs[2].checked)cs[2].click();if(cs[0].checked)cs[0].click()})()');
  assert.equal(await ev('document.querySelector("#category").value'),'phrases');
@@ -119,6 +147,7 @@ try{
  }
  await ev('Math.random=window.__originalRandom||Math.random');
  await sel('category','characters');await sel('length','10');await ev('document.querySelector("#next").click()');
+ console.log('word bank, no-repeat cycle and bounded random lengths:',JSON.stringify({bank,cycle,wordRange:sampled.length,characterRange:strings.length}));
  console.log('phrase layout cases:',phraseCases);
  await viewport(390,700,true);await click('[data-mode="audio"]');await sleep(160);assert(await ev('document.querySelector("#morse").hidden'));assert(await ev('window.__audioProbe.osc>0'),'oscillator started');assert.equal(await ev('document.querySelector("#stop").disabled'),false);assert.equal(await ev('document.querySelector("#audioStatus").textContent'),'');
  const osc=await ev('window.__audioProbe.osc');

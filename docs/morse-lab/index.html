@@ -37,6 +37,12 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .question-nav{display:flex;align-items:center;gap:3px;flex:none;white-space:nowrap}.question-nav button{width:32px;min-width:32px;height:32px;min-height:32px;padding:0;border:0;background:transparent;font-size:14px;color:var(--accent)}.question-nav button:disabled{color:var(--muted);opacity:.3}.question-nav #questionNo{min-width:60px;text-align:center;font-size:13px;color:var(--text);font-variant-numeric:tabular-nums}.score-count{white-space:nowrap;flex:none}.score .setting-note:empty{display:none}.practice .actions .transport,#refStop{flex:0 0 44px;width:44px;min-width:44px;font-size:17px;line-height:1;padding:0}.practice .actions #reveal{flex:0 0 auto;margin-left:auto;padding:4px 12px}.signal .feedback{overflow-wrap:anywhere;max-width:100%;font-size:15px;font-weight:700;line-height:1.3;color:var(--signal-text)}.signal .feedback:empty{display:none}.signal .feedback.bad{color:var(--bad)}.signal .feedback.solution{font-size:clamp(15px,4vw,21px);letter-spacing:.04em}
 .reference .ref-header{position:sticky;top:0;z-index:2;background:var(--surface);padding:4px 0;margin:0 0 4px}.reference-grid .ref{width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;text-align:left;padding:6px 12px}.reference-grid .ref:last-child{border-bottom:0}.reference-grid .ref b{text-align:center;font-size:17px}.reference-grid .ref span{font-size:18px;letter-spacing:.05em}.reference-grid .ref:hover,.reference-grid .ref:focus-visible{background:var(--soft)}
 @media(max-width:560px){main{gap:4px;padding-top:max(4px,env(safe-area-inset-top))}header{min-height:36px}.tabs button{min-height:32px}.practice{padding-top:4px}.practice .score{gap:3px}.question-nav{gap:2px}.question-nav #questionNo{min-width:54px}.practice .actions .transport{font-size:16px}.reference-grid .ref{min-height:40px;grid-template-columns:40px minmax(0,1fr)}}
+/* v0.6: semantic pairs and compact column-first reference. */
+.controls>.row{display:flex;align-items:center;gap:8px}.controls>.row>label,.controls>.row>.label{flex:0 0 58px}.controls>.row>select{flex:1;min-width:0;width:0;font-size:16px;min-height:38px}.controls .types{flex:1}.controls{gap:7px}
+.signal .morse-token{margin:2px 5px;vertical-align:middle;align-items:flex-start;gap:3px}.signal .morse-pair{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;min-width:1.55em;line-height:1.3;padding:2px 5px;border-radius:5px;background:var(--surface);border:1px solid var(--header-line)}.signal .symbol-group{letter-spacing:.01em}.signal .morse-token .word-sep{margin-right:3px;align-self:center;border:0;background:transparent}.solution-char{font-size:.8em;font-weight:700;line-height:1.2;color:var(--good);min-width:1em}.solution-char.masked{color:var(--muted);font-size:.72em}.answer-only .symbol-group{display:none}.signal[data-result="bad"]{border-color:var(--bad)}.signal[data-result="good"]{border-color:var(--good)}.signal .feedback.good{color:var(--good)}.signal .feedback.bad{color:var(--bad)}
+.ref-sort{display:flex;align-items:center;gap:8px;flex:1}.ref-sort select{font-size:16px;min-width:0;flex:1;min-height:38px}.reference-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.ref-section{min-width:0}.ref-letters{grid-column:1/-1}.ref-section h3{font-size:12px;color:var(--muted);margin:4px 0 2px}.ref-list{display:grid;grid-template-columns:minmax(0,1fr)}.ref-letters .ref-list{grid-auto-flow:column;grid-template-columns:none;grid-template-rows:repeat(var(--ref-rows,13),minmax(30px,auto));grid-auto-columns:minmax(0,1fr);column-gap:4px}.reference-grid .ref{min-height:32px;grid-template-columns:24px minmax(0,1fr);gap:3px;padding:3px 2px}.reference-grid .ref b{font-size:14px}.reference-grid .ref span{font-size:15px;letter-spacing:0}.reference-grid .ref:last-child{border-bottom:1px solid var(--line)}.ref-numbers,.ref-symbols{border-top:1px solid var(--line)}.setting-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0}.unit-input{display:flex;align-items:center;gap:4px}.unit-input input{width:90px;min-height:36px;font-size:16px;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:5px 7px}.setting-row input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
+@media(min-width:700px){.reference-grid{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr)}.ref-letters{grid-column:auto}.ref-numbers,.ref-symbols{border-top:0;border-left:1px solid var(--line);padding-left:8px}}
+@media(max-width:360px){.signal .morse-token{margin:1px 3px}.signal .morse-pair{padding:2px 3px}.reference-grid .ref span{font-size:14px}}
 </style>
 </head>
 <body><main>
@@ -54,15 +60,15 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 </section>
 <div class="panel controls" aria-label="出題設定">
 <div class="row"><span id="modeLabel" class="label">出力</span><div class="seg" id="modes" role="group" aria-labelledby="modeLabel"><button type="button" data-mode="text" aria-pressed="true">表記</button><button type="button" data-mode="audio" aria-pressed="false">音声</button><button type="button" data-mode="both" aria-pressed="false">両方</button></div></div>
-<div class="row"><div class="field"><label for="category">形式</label><select id="category"><option value="words">英単語</option><option value="characters">任意文字列</option><option value="phrases">短文・通信文</option></select></div><div class="field" id="lengthSetting"><label for="length">文字数</label><select id="length"></select></div></div>
+<div class="row"><label for="category">形式</label><select id="category"><option value="words">英単語</option><option value="characters">任意文字列</option><option value="phrases">短文・通信文</option></select></div><div class="row" id="lengthSetting"><label for="length">文字数</label><select id="length"></select></div>
 <div class="row" id="randomRange" hidden><span class="label">範囲</span><div class="field range-length"><select id="lengthMin" aria-label="最小文字数"></select><span aria-hidden="true">〜</span><select id="lengthMax" aria-label="最大文字数"></select></div></div>
 <div class="row" id="characterSetting"><span class="label" id="typesLabel">文字種</span><div class="types" id="types" role="group" aria-labelledby="typesLabel"><label><input type="checkbox" value="letters" checked>英字</label><label><input type="checkbox" value="numbers">数字</label><label><input type="checkbox" value="symbols">記号</label></div></div>
-<div class="row range-row"><label for="speed">速度</label><input type="range" id="speed" min="5" max="40" step="1" value="12"><output id="speedValue" for="speed">12 WPM</output></div>
+<div class="row range-row"><label for="speed">速度</label><input type="range" id="speed" min="1" max="100" step="1" value="12"><output id="speedValue" for="speed">12 WPM</output></div>
 </div>
 </section>
 <section class="reference workspace" id="referencePanel" role="tabpanel" aria-labelledby="referenceTab" hidden>
-<div class="panel"><div class="ref-header"><div class="seg" id="refGroups" role="group" aria-label="符号の種類"><button type="button" data-group="letters" aria-pressed="true">英字</button><button type="button" data-group="numbers" aria-pressed="false">数字</button><button type="button" data-group="symbols" aria-pressed="false">記号</button></div><button type="button" class="transport" id="refStop" disabled aria-label="停止" title="停止">■</button></div><div id="referenceGrid" class="reference-grid"></div><p class="ref-footer" id="refNote" hidden>※ ! は慣用の拡張符号です。</p><div class="audio-status" id="refStatus" role="status"></div></div></section>
-<dialog id="settingsDialog" class="settings-dialog" aria-labelledby="settingsTitle"><div class="dialog-head"><h2 id="settingsTitle">設定</h2><button id="settingsClose" type="button">閉じる</button></div><div class="setting"><span id="themeLabel" class="setting-label">外観</span><div class="seg" id="themeModes" role="group" aria-labelledby="themeLabel"><button type="button" data-theme-mode="system" aria-pressed="true">端末設定</button><button type="button" data-theme-mode="light" aria-pressed="false">ライト</button><button type="button" data-theme-mode="dark" aria-pressed="false">ダーク</button></div></div><div class="setting"><label class="setting-label" for="audioMode">音声</label><select class="mode-select" id="audioMode"><option value="mix">他音源と共存</option><option value="background">バックグラウンド優先</option></select><p class="hint" id="audioModeNote" role="status"></p></div><div class="setting"><div class="range-row"><label for="pitch">音高</label><input type="range" id="pitch" min="300" max="1000" step="25" value="600"><output id="pitchValue" for="pitch">600 Hz</output></div></div><details class="technical"><summary>規格・バージョン</summary><p class="hint" id="timing"></p><p class="hint">短点 : 長点 = 1 : 3 ／ 符号内・文字間・単語間 = 1 : 3 : 7</p><p class="hint"><a href="https://www.itu.int/rec/R-REC-M.1677-1-200910-I" target="_blank" rel="noopener noreferrer">ITU-R M.1677-1</a> ・ v0.5.2</p><p class="hint"><a href="./WORD_BANK_NOTICE.md" target="_blank" rel="noopener noreferrer">英単語データ出典</a></p></details></dialog>
+<div class="panel"><div class="ref-header"><div class="ref-sort"><label for="refSort">並び順</label><select id="refSort"><option value="dictionary">辞書順</option><option value="length">符号長</option><option value="pattern">短点・長点順</option></select></div><button type="button" class="transport" id="refStop" disabled aria-label="停止" title="停止">■</button></div><div id="referenceGrid" class="reference-grid"></div><div class="audio-status" id="refStatus" role="status"></div></div></section>
+<dialog id="settingsDialog" class="settings-dialog" aria-labelledby="settingsTitle"><div class="dialog-head"><h2 id="settingsTitle">設定</h2><button id="settingsClose" type="button">閉じる</button></div><div class="setting"><span id="themeLabel" class="setting-label">外観</span><div class="seg" id="themeModes" role="group" aria-labelledby="themeLabel"><button type="button" data-theme-mode="system" aria-pressed="true">端末設定</button><button type="button" data-theme-mode="light" aria-pressed="false">ライト</button><button type="button" data-theme-mode="dark" aria-pressed="false">ダーク</button></div></div><div class="setting"><label class="setting-label" for="audioMode">音声</label><select class="mode-select" id="audioMode"><option value="mix">他音源と共存</option><option value="background">バックグラウンド優先</option></select><p class="hint" id="audioModeNote" role="status"></p></div><div class="setting"><div class="range-row"><label for="pitch">音高</label><input type="range" id="pitch" min="300" max="1000" step="25" value="600"><output id="pitchValue" for="pitch">600 Hz</output></div></div><div class="setting"><div class="setting-row"><label for="advanceDelay">次問まで</label><div class="unit-input"><input type="number" id="advanceDelay" min="0" max="3000" step="1" value="300" inputmode="numeric"> ms</div></div><div class="setting-row"><label for="loopEnabled">ループ再生</label><input type="checkbox" id="loopEnabled"></div><div class="setting-row" id="loopWaitRow" hidden><label for="loopWait">ループ間隔</label><div class="unit-input"><input type="number" id="loopWait" min="0" max="10000" step="1" value="500" inputmode="numeric"> ms</div></div></div><details class="technical"><summary>規格・バージョン</summary><p class="hint" id="timing"></p><p class="hint">短点 : 長点 = 1 : 3 ／ 符号内・文字間・単語間 = 1 : 3 : 7</p><p class="hint"><a href="https://www.itu.int/rec/R-REC-M.1677-1-200910-I" target="_blank" rel="noopener noreferrer">ITU-R M.1677-1</a> ・ v0.6.0</p><p class="hint"><a href="./WORD_BANK_NOTICE.md" target="_blank" rel="noopener noreferrer">英単語データ出典</a></p></details></dialog>
 </main>
 <script type="module">
 import {createAudioOutputLevel,validateOutputLevel} from './vendor/audio-output-level.mjs';
@@ -71,34 +77,70 @@ import {WORDS} from './word-bank.mjs';
 const INTERNATIONAL = Object.freeze({id:'international',letters:Object.freeze({A:'.-',B:'-...',C:'-.-.',D:'-..',E:'.',F:'..-.',G:'--.',H:'....',I:'..',J:'.---',K:'-.-',L:'.-..',M:'--',N:'-.',O:'---',P:'.--.',Q:'--.-',R:'.-.',S:'...',T:'-',U:'..-',V:'...-',W:'.--',X:'-..-',Y:'-.--',Z:'--..'}),numbers:Object.freeze({'0':'-----','1':'.----','2':'..---','3':'...--','4':'....-','5':'.....','6':'-....','7':'--...','8':'---..','9':'----.'}),symbols:Object.freeze({'.':'.-.-.-',',':'--..--',':':'---...','?':'..--..',"'":'.----.','-':'-....-','/':'-..-.','(':'-.--.',')':'-.--.-','"':'.-..-.','=':'-...-','+':'.-.-.','@':'.--.-.','!':'-.-.--'}),normalize:t=>t.normalize('NFKC').toUpperCase().replace(/[’‘]/g,"'").replace(/[“”]/g,'"').replace(/\s+/g,' ').trim()});
 const PROFILE=INTERNATIONAL;
 const CODE=Object.freeze({...PROFILE.letters,...PROFILE.numbers,...PROFILE.symbols});
-const PHRASES=['HELLO WORLD','GOOD MORNING','HOW ARE YOU?','SEE YOU SOON','THANK YOU','GOOD NIGHT','NICE TO MEET YOU','WHERE ARE YOU?','THE SKY IS BLUE','TIME TO GO','KEEP IN TOUCH','I LOVE MUSIC','CQ CQ','TEST 123','FREQ 700','READY?','ROOM 204','CALL ME','SIGNAL OK','73','5+3=8','MEET AT 9','YES, PLEASE.','WAIT A MINUTE','RADIO CHECK','NO PROBLEM','A/B TEST','OPEN THE DOOR','LOOK AT THE SKY','HAVE A NICE DAY'];
+const PHRASES=["HELLO WORLD","GOOD MORNING","HOW ARE YOU?","SEE YOU SOON","THANK YOU","GOOD NIGHT","NICE TO MEET YOU","WHERE ARE YOU?","THE SKY IS BLUE","TIME TO GO","KEEP IN TOUCH","I LOVE MUSIC","CQ CQ","TEST 123","FREQ 700","READY?","ROOM 204","CALL ME","SIGNAL OK","73","5+3=8","MEET AT 9","YES, PLEASE.","WAIT A MINUTE","RADIO CHECK","NO PROBLEM","A/B TEST","OPEN THE DOOR","LOOK AT THE SKY","HAVE A NICE DAY","GOOD AFTERNOON","GOOD EVENING","WELCOME HOME","TAKE CARE","SLEEP WELL","HAPPY BIRTHDAY","HAVE FUN","BE CAREFUL","ALL THE BEST","VERY GOOD","WELL DONE","GREAT JOB","I AM READY","ARE YOU READY?","YES I AM","NO THANKS","PLEASE WAIT","ONE MOMENT","COME HERE","GO AHEAD","TURN LEFT","TURN RIGHT","WALK STRAIGHT","LOOK UP","LOOK DOWN","LOOK AROUND","CLOSE THE DOOR","OPEN THE WINDOW","CLOSE THE WINDOW","SIT DOWN","STAND UP","PLEASE COME IN","PLEASE GO OUT","COME BACK SOON","SEE YOU LATER","SEE YOU TOMORROW","GOOD TO SEE YOU","HAPPY TO HELP","LET ME KNOW","LET ME CHECK","LET ME TRY","I CAN HELP","I NEED HELP","HELP IS HERE","CALL FOR HELP","SEND HELP","PLEASE HELP ME","I AM FINE","I AM HERE","WE ARE HERE","WHERE IS IT?","WHAT IS THIS?","WHAT TIME IS IT?","WHO IS THERE?","CAN YOU HEAR ME?","CAN YOU SEE ME?","DO YOU COPY?","I COPY","I UNDERSTAND","NOT UNDERSTOOD","SAY AGAIN","REPEAT PLEASE","SEND AGAIN","PLEASE CONFIRM","CONFIRMED","MESSAGE RECEIVED","MESSAGE SENT","END OF MESSAGE","END OF TRANSMISSION","STAND BY","STANDING BY","WAIT FOR SIGNAL","SIGNAL RECEIVED","SIGNAL LOST","SIGNAL STRONG","SIGNAL WEAK","SIGNAL CLEAR","TEST SIGNAL","SEND SIGNAL","CHECK SIGNAL","CHECK RADIO","RADIO READY","RADIO ON","RADIO OFF","RADIO TEST","RADIO IS CLEAR","RADIO IS BUSY","CHANNEL CLEAR","CHANNEL BUSY","CHANGE CHANNEL","NEXT CHANNEL","SAME CHANNEL","TUNE RADIO","LOW POWER","FULL POWER","POWER ON","POWER OFF","BATTERY LOW","CHECK BATTERY","CHECK ANTENNA","ANTENNA READY","AUDIO CHECK","VOLUME LOW","VOLUME HIGH","SOUND CHECK","SOUND IS CLEAR","NO SOUND","LOUD AND CLEAR","READ YOU WELL","READ YOU FIVE","CALL SIGN","SEND CALL SIGN","CONFIRM CALL SIGN","YOUR CALL SIGN?","WHAT IS YOUR NAME?","MY NAME IS SAM","THIS IS ALPHA","THIS IS BRAVO","THIS IS CHARLIE","THIS IS DELTA","ALPHA TO BRAVO","BRAVO TO ALPHA","ALL STATIONS","STATION READY","STATION CLOSED","STATION OPEN","BASE READY","BASE TO TEAM","TEAM TO BASE","REPORT STATUS","STATUS OK","STATUS UNKNOWN","POSITION UNKNOWN","SEND POSITION","LOCATION FOUND","LOCATION UNKNOWN","REQUEST ASSISTANCE","ASSISTANCE READY","ROGER THAT","ACKNOWLEDGED","AFFIRMATIVE","NEGATIVE","CORRECT","INCORRECT","TRY AGAIN","PLEASE SLOW DOWN","SEND SLOWLY","SEND FAST","SLOW SPEED","HIGH SPEED","CHECK SPEED","CHECK TIME","TIME CHECK","CURRENT TIME","CLOCK READY","START NOW","STOP NOW","START TEST","STOP TEST","TEST COMPLETE","TEST FAILED","TEST PASSED","CHECK COMPLETE","MISSION COMPLETE","MISSION READY","MISSION ABORTED","KEEP GOING","KEEP LEFT","KEEP RIGHT","KEEP CLEAR","KEEP SAFE","STAY HERE","STAY SAFE","RETURN HOME","RETURN TO BASE","GO TO BASE","MOVE FORWARD","MOVE BACK","HOLD POSITION","GO NORTH","GO SOUTH","GO EAST","GO WEST","NORTH WIND","SOUTH WIND","EAST WIND","WEST WIND","CLEAR SKY","CLOUDY SKY","HEAVY RAIN","LIGHT RAIN","WIND IS STRONG","WIND IS CALM","WEATHER CLEAR","WEATHER REPORT","CHECK WEATHER","RAIN IS COMING","THE SUN IS UP","THE SUN IS DOWN","THE MOON IS OUT","THE ROAD IS CLEAR","THE ROAD IS CLOSED","THE LIGHT IS ON","THE LIGHT IS OFF","THE ROOM IS EMPTY","THE ROOM IS FULL","THE TRAIN IS HERE","THE TRAIN IS LATE","THE BUS IS HERE","THE WATER IS COLD","THE WATER IS WARM","THE FOOD IS READY","THE MUSIC IS LOUD","THE SOUND IS GOOD","THE AIR IS COLD","THE AIR IS WARM","TIME FOR MUSIC","TIME FOR REST","TIME FOR WORK","TIME FOR LUNCH","TIME FOR DINNER","OPEN AT 8","CLOSE AT 9","MEET AT 10","MEET AT 12","ROOM 101","ROOM 305","CHANNEL 1","CHANNEL 9","CHANNEL 16","FREQ 600","FREQ 800","TEST 456","TEST 789","CALL 123","CODE 1234","CODE 5678","1+1=2","2+2=4","4+5=9","6+3=9","10-3=7","12-4=8","2/2=1","8/4=2","123","456","789","12345","67890","000","111","222","333","444","555","666","777","888","999"];
 const $=id=>document.getElementById(id);
 function encode(text,profile=PROFILE){const map={...profile.letters,...profile.numbers,...profile.symbols};const normalized=profile.normalize(text);if(!normalized)return [];return normalized.split(' ').map(word=>Array.from(word,c=>{if(!Object.hasOwn(map,c))throw new Error('未対応の文字: '+c);return map[c]}));}
 function timeline(groups){let units=0;const events=[];groups.forEach((word,wi)=>{if(wi)units+=7;word.forEach((letter,li)=>{if(li)units+=3;Array.from(letter).forEach((s,si)=>{if(si)units++;const duration=s==='.'?1:3;events.push({start:units,duration});units+=duration;});});});return {events,units};}
 const notation=s=>s.replace(/\./g,'・').replace(/-/g,'―');
 function pick(arr){return arr[Math.floor(Math.random()*arr.length)]}
 
-const state={mode:'text',category:'words',lengthByCategory:{words:'3',characters:'random'},rangeByCategory:{words:[3,11],characters:[1,10]},types:['letters'],question:'',number:0,correct:0,attempted:0,graded:false,tab:'practice',refGroup:'letters',settingsPending:false};
+const state={mode:'text',category:'words',lengthByCategory:{words:'3',characters:'random'},rangeByCategory:{words:[3,11],characters:[1,20]},types:['letters'],question:'',number:0,correct:0,attempted:0,graded:false,tab:'practice',refSort:'dictionary',settingsPending:false};
 const questionHistory=[];
 let questionIndex=-1;
-const CHAR_LENGTHS=Array.from({length:10},(_,i)=>i+1);
+const CHAR_LENGTHS=Array.from({length:20},(_,i)=>i+1);
 const WORD_LENGTHS=[...new Set(WORDS.map(w=>w.length))].filter(n=>n>=3).sort((a,b)=>a-b);
 function allowedLengths(category){return category==='words'?WORD_LENGTHS:CHAR_LENGTHS}
 const wordsByLength=new Map(WORD_LENGTHS.map(n=>[n,WORDS.filter(w=>w.length===n)]));
 const usedWords=new Set();
 let lastWord='';
+const SESSION_KEY='morse-lab-session-v2';
+let prefs={speed:12,pitch:600,advanceDelay:300,loop:false,loopWait:500};
+let advanceTimer=null,advanceEntry=null;
+function bounded(n,min,max,fallback){return Number.isFinite(n)?Math.max(min,Math.min(max,Math.round(n))):fallback}
+function validText(t){return typeof t==='string'&&t.length>0&&t.length<=100&&Array.from(t).every(c=>c===' '||Object.hasOwn(CODE,c))}
+function restoreSession(){
+ try{const x=JSON.parse(localStorage.getItem(SESSION_KEY)||'null');if(!x||x.version!==2)return;
+  const c=x.config||{},p=x.prefs||{};
+  if(['text','audio','both'].includes(c.mode))state.mode=c.mode;
+  if(['words','characters','phrases'].includes(c.category))state.category=c.category;
+  if(Array.isArray(c.types)){const t=[...new Set(c.types)].filter(v=>['letters','numbers','symbols'].includes(v));if(t.length)state.types=t}
+  for(const k of ['words','characters']){const sizes=allowedLengths(k),l=c.lengthByCategory?.[k],r=c.rangeByCategory?.[k];if(l==='random'||sizes.includes(Number(l)))state.lengthByCategory[k]=String(l);if(Array.isArray(r)&&r.length===2&&sizes.includes(r[0])&&sizes.includes(r[1])&&r[0]<=r[1])state.rangeByCategory[k]=r}
+  if(['dictionary','length','pattern'].includes(c.refSort))state.refSort=c.refSort;
+  prefs={speed:bounded(p.speed,1,100,12),pitch:bounded(p.pitch,300,1000,600),advanceDelay:bounded(p.advanceDelay,0,3000,300),loop:p.loop===true,loopWait:bounded(p.loopWait,0,10000,500)};
+  if(Array.isArray(x.history)&&x.history.length&&x.history.every(e=>validText(e?.text))){
+   for(const e of x.history)questionHistory.push({text:e.text,draft:typeof e.draft==='string'?e.draft.slice(0,100):'',firstResult:['correct','incorrect','revealed'].includes(e.firstResult)?e.firstResult:null,solved:e.solved===true,wrongCount:bounded(e.wrongCount,0,100000,0),revealed:e.revealed===true,mask:null,position:Math.max(0,Number.isFinite(e.position)?e.position:0)});
+   questionIndex=bounded(x.index,0,questionHistory.length-1,questionHistory.length-1);
+  }
+  if(Array.isArray(x.usedWords)){const valid=new Set(WORDS);for(const w of x.usedWords)if(valid.has(w))usedWords.add(w)}
+  if(typeof x.lastWord==='string'&&WORDS.includes(x.lastWord))lastWord=x.lastWord;
+  state.settingsPending=c.settingsPending===true;
+ }catch{}
+}
+function persistSession(){
+ try{localStorage.setItem(SESSION_KEY,JSON.stringify({version:2,config:{mode:state.mode,category:state.category,types:state.types,lengthByCategory:state.lengthByCategory,rangeByCategory:state.rangeByCategory,refSort:state.refSort,settingsPending:state.settingsPending},prefs,history:questionHistory.map(({mask,...e})=>e),index:questionIndex,usedWords:[...usedWords],lastWord}))}catch{$('settingNote').textContent='保存容量不足・端末内保存不可'}
+}
+
+function similarSpelling(a,b){
+  if(!a||!b)return false;
+  const limit=Math.max(1,Math.floor(Math.max(a.length,b.length)*.3));
+  if(Math.abs(a.length-b.length)>limit)return false;
+  let row=Array.from({length:b.length+1},(_,i)=>i);
+  for(let i=1;i<=a.length;i++){const next=[i];for(let j=1;j<=b.length;j++)next[j]=Math.min(row[j]+1,next[j-1]+1,row[j-1]+(a[i-1]===b[j-1]?0:1));row=next}
+  return row[b.length]<=limit
+}
 function drawWord(sizes,previous){
   const eligible=sizes.flatMap(n=>wordsByLength.get(n)||[]);
   let remaining=eligible.filter(w=>!usedWords.has(w));
   if(!remaining.length){for(const w of eligible)usedWords.delete(w);remaining=eligible}
-  // Avoid immediate repetition even at cycle boundaries, then prefer a different initial.
+  const length=pick([...new Set(remaining.map(w=>w.length))]);
+  remaining=remaining.filter(w=>w.length===length);
   const distinct=remaining.filter(w=>w!==lastWord&&w!==previous);
   if(distinct.length)remaining=distinct;
   const initials=remaining.filter(w=>w[0]!==lastWord[0]&&w[0]!==previous[0]);
   if(initials.length)remaining=initials;
-  const length=pick([...new Set(remaining.map(w=>w.length))]);
-  const word=pick(remaining.filter(w=>w.length===length));
-  usedWords.add(word);lastWord=word;return word
+  const diverse=remaining.filter(w=>!similarSpelling(w,lastWord)&&!similarSpelling(w,previous));
+  if(diverse.length)remaining=diverse;
+  const word=pick(remaining);usedWords.add(word);lastWord=word;return word
 }
 function charPool(types){return types.flatMap(type=>Object.keys(PROFILE[type]))}
 function eligiblePhrases(types){const allowed=new Set(charPool(types));return PHRASES.filter(phrase=>Array.from(phrase).every(c=>c===' '||allowed.has(c)))}
@@ -126,7 +168,7 @@ function setSessionType(type){try{const session=navigator.audioSession;if(!sessi
 function updateAudioModeNote(){const supported=!!navigator.audioSession;const note=$('audioModeNote');note.textContent=audioMode==='mix'?'他の音声との同時再生を要求します。ロック中は停止する場合があります。':'画面外での再生を優先します。他アプリの音声が停止する場合があります。';if(!supported)note.textContent+=' このブラウザは音声セッション指定に未対応です。';note.classList.toggle('notice',audioMode==='background')}
 $('audioMode').value=audioMode;updateAudioModeNote();setSessionType('ambient');
 $('audioMode').addEventListener('change',()=>{stopAudio();audioMode=$('audioMode').value;saveChoice(AUDIO_MODE_KEY,audioMode);updateAudioModeNote();setSessionType('ambient')});
-let audio=null,master=null,active=null,request=0;
+let audio=null,master=null,active=null,request=0,loopTimer=null;
 let outputPreference={volume:40,muted:false};
 const OUTPUT_KEY='morse-lab-output-level-v1';
 try{const saved=localStorage.getItem(OUTPUT_KEY);if(saved!==null)outputPreference=validateOutputLevel(JSON.parse(saved))}catch{}
@@ -134,13 +176,28 @@ function setStatus(message){$('audioStatus').textContent=state.tab==='practice'?
 function playbackUI(stoppable,message=''){$('stop').disabled=!stoppable;$('refStop').disabled=!stoppable;setStatus(message)}
 function clearMediaSession(){try{const session=navigator.mediaSession;if(!session)return;session.playbackState='none';session.metadata=null;for(const action of ['play','pause','stop'])try{session.setActionHandler(action,null)}catch{}}catch{}}
 function releaseMedia(run){try{run.element.pause();run.element.removeAttribute('src');run.element.load()}catch{}URL.revokeObjectURL(run.url);clearMediaSession();setSessionType('ambient')}
-function stopAudio(){
-  request++;if(active){const a=active;active=null;if(a.kind==='media'){releaseMedia(a)}else{try{a.gain.gain.cancelScheduledValues(audio.currentTime);a.gain.gain.setValueAtTime(0,audio.currentTime);a.osc.stop(audio.currentTime)}catch{}try{a.osc.disconnect();a.gain.disconnect()}catch{}}}playbackUI(false)
+function capturePosition(run=active){
+  if(!run?.entry)return;
+  let position=0;
+  if(run.kind==='media')position=(run.element.currentTime-run.leading)/run.unit;
+  else if(run.kind==='oscillator')position=run.offset+Math.max(0,audio.currentTime-run.start)/run.unit;
+  else position=0;
+  run.entry.position=position>=run.units?0:Math.max(0,position);
 }
-// Generate only the finite question; no silent loop or background keepalive.
-// The canonical timeline and 4 ms/one-eighth-unit edge ramp are shared with oscillator playback.
-function makeMorseWave(plan,unit,pitch,level,rate=24000){
-  const leading=.045,frames=Math.ceil((leading+plan.units*unit+.01)*rate),buffer=new ArrayBuffer(44+frames*2),v=new DataView(buffer);
+function stopAudio(){
+  request++;if(loopTimer!==null){clearTimeout(loopTimer);loopTimer=null}
+  if(active){const a=active;capturePosition(a);active=null;if(a.kind==='media')releaseMedia(a);else if(a.kind==='oscillator'){try{a.gain.gain.cancelScheduledValues(audio.currentTime);a.gain.gain.setValueAtTime(0,audio.currentTime);a.osc.stop(audio.currentTime)}catch{}try{a.osc.disconnect();a.gain.disconnect()}catch{}}if(a.entry)persistSession()}
+  playbackUI(false)
+}
+function finishAudio(run,text){
+  if(active!==run)return;
+  if(run.entry){run.entry.position=0;persistSession()}
+  if(run.kind==='media')releaseMedia(run);else if(run.kind==='oscillator'){run.osc.disconnect();run.gain.disconnect()}
+  active=null;playbackUI(false)
+}
+// Finite WAV for one playback; explicit native loop appends precisely the requested silent interval.
+function makeMorseWave(plan,unit,pitch,level,rate=24000,leading=.045,tail=.01){
+  const frames=Math.ceil((leading+plan.units*unit+tail)*rate),buffer=new ArrayBuffer(44+frames*2),v=new DataView(buffer);
   const str=(offset,value)=>{for(let i=0;i<value.length;i++)v.setUint8(offset+i,value.charCodeAt(i))};
   str(0,'RIFF');v.setUint32(4,36+frames*2,true);str(8,'WAVE');str(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);str(36,'data');v.setUint32(40,frames*2,true);
   const ramp=Math.min(.004,unit/8);
@@ -157,37 +214,47 @@ function updateMediaVolume(run){
   run.element.muted=outputPreference.muted;
   if(!run.adjustable&&run.bakedVolume!==outputPreference.volume)setStatus('音量変更は次回再生から適用');
 }
-async function playMedia(plan,unit,pitch,token){
-  // Suspend the unused oscillator graph before selecting the explicit exclusive media route.
+async function playMedia(plan,unit,pitch,token,text,entry,offset){
   if(audio?.state==='running')void audio.suspend().catch(()=>{});
   setSessionType('playback');
   const element=new Audio();let adjustable=false;
   try{element.volume=.5;adjustable=Math.abs(element.volume-.5)<.01;element.volume=1}catch{}
-  const bakedVolume=adjustable?100:outputPreference.volume;
-  const url=URL.createObjectURL(makeMorseWave(plan,unit,pitch,bakedVolume/100));
-  const run={kind:'media',element,url,adjustable,bakedVolume};active=run;
-  element.src=url;element.preload='auto';updateMediaVolume(run);
-  element.addEventListener('ended',()=>{if(active!==run)return;active=null;releaseMedia(run);playbackUI(false)});
-  element.addEventListener('pause',()=>{if(active===run&&!element.ended){playbackUI(true);try{navigator.mediaSession.playbackState='paused'}catch{}}});
+  const bakedVolume=adjustable?100:outputPreference.volume,loop=prefs.loop,leading=loop?0:.045;
+  const url=URL.createObjectURL(makeMorseWave(plan,unit,pitch,bakedVolume/100,24000,leading,loop?prefs.loopWait/1000:.01));
+  const run={kind:'media',element,url,adjustable,bakedVolume,entry,unit,units:plan.units,leading};active=run;
+  element.src=url;element.preload='auto';element.loop=loop;updateMediaVolume(run);
+  if(offset>0){try{element.currentTime=leading+offset*unit}catch{element.addEventListener('loadedmetadata',()=>{if(active===run)element.currentTime=leading+offset*unit},{once:true})}}
+  element.addEventListener('ended',()=>finishAudio(run,text));
+  element.addEventListener('pause',()=>{if(active===run&&!element.ended){capturePosition(run);if(entry)persistSession();playbackUI(true);try{navigator.mediaSession.playbackState='paused'}catch{}}});
   element.addEventListener('playing',()=>{if(active===run){playbackUI(true);configureMediaSession(run)}});
   element.addEventListener('error',()=>{if(active===run){stopAudio();setStatus('音声を再生できません。再生を押して再試行してください。')}});
   try{await element.play();if(token!==request||active!==run)return;playbackUI(true)}catch(e){if(active===run){stopAudio();setStatus('音声を再生できません。再生を押して再試行してください。')}}
 }
-async function play(text){
+async function play(text,position=0){
   stopAudio();const token=request;
   try{
     const plan=timeline(encode(text));if(!plan.events.length)return;
     const unit=1.2/Number($('speed').value),pitch=Number($('pitch').value);
-    if(audioMode==='background'){await playMedia(plan,unit,pitch,token);return}
+    const entry=state.tab==='practice'&&currentEntry()?.text===text?currentEntry():null;
+    const offset=Number.isFinite(position)&&position>=0&&position<plan.units?position:0;
+    if(entry)entry.position=offset;
+    if(audioMode==='background'){await playMedia(plan,unit,pitch,token,text,entry,offset);return}
     setSessionType('ambient');
     const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)throw Error('未対応');
     if(!audio){audio=new Audio();master=createAudioOutputLevel(audio,outputPreference);master.node.connect(audio.destination);audio.addEventListener('statechange',()=>{if(active?.kind==='oscillator'&&audio.state!=='running')setStatus('音声が中断されました。再生で再試行できます。')})}
     await audio.resume();if(token!==request)return;if(audio.state!=='running')throw Error('音声を開始できません');
     const start=audio.currentTime+.045,osc=audio.createOscillator(),gain=audio.createGain();
     osc.type='sine';osc.frequency.value=pitch;gain.gain.value=0;osc.connect(gain);gain.connect(master.node);
-    const ramp=Math.min(.004,unit/8);for(const e of plan.events){const a=start+e.start*unit,b=a+e.duration*unit;gain.gain.setValueAtTime(0,a);gain.gain.linearRampToValueAtTime(.25,a+ramp);gain.gain.setValueAtTime(.25,b-ramp);gain.gain.linearRampToValueAtTime(0,b)}
-    const end=start+plan.units*unit,run={kind:'oscillator',osc,gain};active=run;osc.start(start);osc.stop(end+.01);playbackUI(true);
-    osc.onended=()=>{if(active!==run)return;active=null;osc.disconnect();gain.disconnect();playbackUI(false)};
+    const ramp=Math.min(.004,unit/8);
+    for(const e of plan.events){if(e.start+e.duration<=offset)continue;const a=start+Math.max(0,e.start-offset)*unit,b=start+(e.start+e.duration-offset)*unit,r=Math.min(ramp,(b-a)/2);if(b<=a)continue;gain.gain.setValueAtTime(0,a);gain.gain.linearRampToValueAtTime(.25,a+r);gain.gain.setValueAtTime(.25,b-r);gain.gain.linearRampToValueAtTime(0,b)}
+    const end=start+(plan.units-offset)*unit,run={kind:'oscillator',osc,gain,entry,unit,units:plan.units,start,offset};active=run;osc.start(start);osc.stop(end+.01);playbackUI(true);
+    osc.onended=()=>{
+      if(active!==run)return;
+      if(!prefs.loop){finishAudio(run,text);return}
+      osc.disconnect();gain.disconnect();if(entry){entry.position=0;persistSession()}
+      const wait={kind:'wait',entry};active=wait;playbackUI(true);
+      loopTimer=setTimeout(()=>{loopTimer=null;if(active===wait&&request===token&&prefs.loop)play(text,0)},Math.max(0,prefs.loopWait-55))
+    };
   }catch(e){if(token===request){stopAudio();setSessionType('ambient');setStatus('音声を再生できません。再生を押して再試行してください。')}}
 }
 function refreshVolume(){
@@ -209,46 +276,73 @@ volumeToggle.addEventListener('click',()=>{volumeToggle.focus({preventScroll:tru
 document.addEventListener('pointerdown',e=>{if(!volumeShell.contains(e.target)){if(volumeShell.contains(document.activeElement))document.activeElement.blur();setVolumePanel(false)}},true);
 volumeShell.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();volumeToggle.focus({preventScroll:true});setVolumePanel(false)}});
 volumeRange.addEventListener('pointerdown',()=>volumeRange.focus({preventScroll:true}));refreshVolume();
-function displayMorse(text){const host=$('morse'),words=encode(text);host.replaceChildren();host.classList.toggle('dense',words.flat().reduce((sum,code)=>sum+code.length,0)>26);words.forEach((word,wi)=>{word.forEach((code,ci)=>{if(wi||ci)host.append(document.createTextNode(' '));const token=document.createElement('span');token.className='morse-token';if(wi&&ci===0){const sep=document.createElement('span');sep.className='word-sep';sep.textContent='/';sep.setAttribute('aria-label','単語区切り');token.append(sep)}const el=document.createElement('span');el.className='symbol-group';el.textContent=notation(code);token.append(el);host.append(token)})})}
-function renderMode(){const visible=state.mode!=='audio'||state.graded;$('morse').hidden=!visible;$('audioVisual').hidden=visible;for(const b of $('modes').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.mode===state.mode))}
-function updateScore(){$('questionNo').textContent='第 '+state.number+' 問';$('score').textContent=state.correct+' / '+state.attempted;updateNavigation()}
+function displayMorse(text,mask=null){
+  const host=$('morse'),words=encode(text),chars=text.split(' ');host.replaceChildren();host.classList.toggle('dense',words.flat().reduce((sum,code)=>sum+code.length,0)>26);
+  host.classList.toggle('has-answer',!!mask);host.classList.toggle('answer-only',state.mode==='audio'&&!state.graded&&!!mask);
+  let index=0;
+  words.forEach((word,wi)=>word.forEach((code,ci)=>{
+    if(wi||ci)host.append(document.createTextNode(' '));
+    const token=document.createElement('span');token.className='morse-token';
+    if(wi&&ci===0){const sep=document.createElement('span');sep.className='word-sep';sep.textContent='/';sep.setAttribute('aria-label','単語区切り');token.append(sep)}
+    const pair=document.createElement('span');pair.className='morse-pair';const el=document.createElement('span');el.className='symbol-group';el.textContent=notation(code);pair.append(el);
+    if(mask){const letter=document.createElement('span');letter.className='solution-char';letter.textContent=mask[index]?chars[wi][ci]:'●';letter.classList.toggle('masked',!mask[index]);pair.append(letter)}
+    token.append(pair);host.append(token);index++
+  }))
+}
+function renderMode(){
+  const entry=currentEntry(),mask=entry?.revealed?Array.from(entry.text.replaceAll(' ',''),()=>true):entry?.mask;
+  if(entry)displayMorse(entry.text,mask);
+  const visible=state.mode!=='audio'||state.graded||!!mask;$('morse').hidden=!visible;$('audioVisual').hidden=visible;
+  for(const b of $('modes').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.mode===state.mode))
+}
+function updateScore(){
+  state.correct=questionHistory.filter(e=>e.solved).length;state.attempted=questionHistory.filter(e=>e.firstResult!==null).length;
+  $('questionNo').textContent='第 '+state.number+' 問';$('score').textContent=state.correct+' / '+state.attempted;updateNavigation()
+}
 function updateNavigation(){const entry=currentEntry();$('previous').disabled=questionIndex<=0;$('next').disabled=!entry||entry.firstResult===null}
-function showFeedback(kind='',text=''){const f=$('feedback');f.className='feedback'+(kind?' '+kind:'');f.textContent=text}
-function markPending(){state.settingsPending=true;$('settingNote').textContent='新規出題から適用'}
+function showFeedback(kind='',text=''){const f=$('feedback');f.className='feedback'+(kind?' '+kind:'');f.textContent=text;const signal=f.closest('.signal');signal.dataset.result=kind}
+function markPending(){state.settingsPending=true;$('settingNote').textContent='新規出題から適用';persistSession()}
 function currentEntry(){return questionHistory[questionIndex]}
 function focusAnswer(){const input=$('answer');if(document.activeElement!==input)input.focus({preventScroll:true})}
 function saveDraft(){const entry=currentEntry();if(entry)entry.draft=$('answer').value}
+function cancelAdvance(){if(advanceTimer!==null)clearTimeout(advanceTimer);advanceTimer=null;advanceEntry=null}
 function showQuestion(index,autoplay=false,keepFocus=false){
-  stopAudio();questionIndex=index;const entry=currentEntry();state.question=entry.text;state.number=index+1;state.graded=entry.revealed;
-  $('answer').value=entry.draft;showFeedback(entry.revealed?'solution':'',entry.revealed?'正解： '+entry.text:'');
-  displayMorse(state.question);renderMode();updateScore();
+  cancelAdvance();stopAudio();questionIndex=index;const entry=currentEntry();state.question=entry.text;state.number=index+1;state.graded=entry.revealed;entry.mask=null;
+  $('answer').value=entry.draft;showFeedback(entry.revealed?'solution':'',entry.revealed?'正解：':'');
+  renderMode();updateScore();persistSession();
   if(keepFocus)focusAnswer();
-  if(autoplay&&state.mode!=='text')play(state.question)
+  if(autoplay&&state.mode!=='text')play(state.question,entry.position)
 }
 function nextQuestion(autoplay=false,keepFocus=document.activeElement===$('answer')){
   if(questionIndex>=0&&currentEntry().firstResult===null)return;
-  saveDraft();
+  cancelAdvance();saveDraft();
   const index=questionIndex+1;
   if(index===questionHistory.length){
     const text=generate(state.category,state.lengthByCategory[state.category],state.types,state.question);
-    questionHistory.push({text,draft:'',firstResult:null,revealed:false});
+    questionHistory.push({text,draft:'',firstResult:null,solved:false,wrongCount:0,revealed:false,mask:null,position:0});
     state.settingsPending=false;$('settingNote').textContent=''
   }
   showQuestion(index,autoplay,keepFocus)
 }
 function previousQuestion(){
   if(questionIndex<=0)return;
-  const keepFocus=document.activeElement===$('answer');saveDraft();showQuestion(questionIndex-1,true,keepFocus)
+  const keepFocus=document.activeElement===$('answer');cancelAdvance();saveDraft();showQuestion(questionIndex-1,true,keepFocus)
 }
 function grade(reveal=false){
   const field=$('answer'),entry=currentEntry(),input=PROFILE.normalize(field.value);
+  if(advanceEntry===entry)return;
   if(!reveal&&!input){showFeedback('','答えを入力してください。');focusAnswer();return}
   const correct=!reveal&&input===entry.text;
-  if(entry.firstResult===null){entry.firstResult=correct?'correct':reveal?'revealed':'incorrect';state.attempted++;if(correct)state.correct++}
-  field.value='';entry.draft='';updateScore();
-  if(correct){nextQuestion(true,true);return}
-  if(reveal)entry.revealed=true;
-  state.graded=entry.revealed;showFeedback(reveal?'solution':'bad',reveal?'正解： '+entry.text:'不正解');renderMode();if(!reveal)focusAnswer()
+  if(entry.firstResult===null)entry.firstResult=correct?'correct':reveal?'revealed':'incorrect';
+  field.value='';entry.draft='';
+  if(correct){
+    entry.solved=true;entry.mask=null;stopAudio();showFeedback('good','正解');renderMode();updateScore();persistSession();focusAnswer();
+    if(prefs.advanceDelay===0){nextQuestion(true,true);return}
+    advanceEntry=entry;advanceTimer=setTimeout(()=>{if(currentEntry()===entry){$('answer').value='';nextQuestion(true,document.activeElement===field)}},prefs.advanceDelay);return
+  }
+  if(!reveal){entry.wrongCount++;let i=0;entry.mask=Array.from(entry.text,c=>{const match=c===input[i++];return c===' '?null:match}).filter(v=>v!==null)}
+  if(reveal||entry.wrongCount>=3)entry.revealed=true;
+  state.graded=entry.revealed;showFeedback(reveal?'solution':'bad',reveal?'正解：':entry.revealed?'不正解・正解：':'不正解');renderMode();updateScore();persistSession();if(!reveal)focusAnswer()
 }
 function syncFormats(){const allowed=availableFormats(state.types);for(const o of $('category').options)o.disabled=!allowed[o.value];if(!allowed[state.category])state.category='characters';$('category').value=state.category;setLengths()}
 function setLengths(){
@@ -268,7 +362,7 @@ function changeRange(index,value){
   if(bounds[0]>bounds[1])bounds[1-index]=value;
   $('lengthMin').value=String(bounds[0]);$('lengthMax').value=String(bounds[1]);markPending()
 }
-$('modes').addEventListener('click',e=>{const b=e.target.closest('button[data-mode]');if(!b||b.dataset.mode===state.mode)return;stopAudio();state.mode=b.dataset.mode;renderMode();if(state.mode!=='text'&&!state.graded)play(state.question)});
+$('modes').addEventListener('click',e=>{const b=e.target.closest('button[data-mode]');if(!b||b.dataset.mode===state.mode)return;stopAudio();state.mode=b.dataset.mode;renderMode();persistSession();if(state.mode!=='text'&&!state.graded)play(state.question)});
 $('category').addEventListener('change',()=>{const value=$('category').value;if(availableFormats(state.types)[value])state.category=value;syncFormats();markPending()});
 $('length').addEventListener('change',()=>{state.lengthByCategory[state.category]=$('length').value;$('randomRange').hidden=$('length').value!=='random';markPending()});
 $('lengthMin').addEventListener('change',()=>changeRange(0,Number($('lengthMin').value)));
@@ -282,11 +376,46 @@ for(const id of ['check','previous','next','reveal','play','stop']){
 $('answer').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();if(!e.repeat)grade()}});
 $('answerForm').addEventListener('submit',e=>{e.preventDefault();grade()});
 function updateAudioSettings(){const speed=Number($('speed').value);$('speedValue').textContent=speed+' WPM';$('pitchValue').textContent=$('pitch').value+' Hz';$('timing').textContent='短点 '+Math.round(1200/speed)+' ms・長点 '+Math.round(3600/speed)+' ms'}
-for(const id of ['speed','pitch'])$(id).addEventListener('input',()=>{stopAudio();updateAudioSettings()});
-function renderReference(){const host=$('referenceGrid');host.replaceChildren();for(const [c,code] of Object.entries(PROFILE[state.refGroup])){const b=document.createElement('button');b.className='ref';b.type='button';const ch=document.createElement('b');ch.textContent=c;const s=document.createElement('span');s.textContent=notation(code);b.append(ch,s);b.setAttribute('aria-label',c+' のモールス信号を再生');b.addEventListener('click',()=>play(c));host.append(b)}$('refNote').hidden=state.refGroup!=='symbols';for(const b of $('refGroups').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.group===state.refGroup))}
-$('refGroups').addEventListener('click',e=>{const b=e.target.closest('button[data-group]');if(!b||b.dataset.group===state.refGroup)return;stopAudio();state.refGroup=b.dataset.group;renderReference()});
-function switchTab(tab){if(tab===state.tab)return;stopAudio();state.tab=tab;for(const name of ['practice','reference']){const selected=name===tab;$(name+'Tab').setAttribute('aria-selected',String(selected));$(name+'Tab').tabIndex=selected?0:-1;$(name+'Panel').hidden=!selected}}
+for(const id of ['speed','pitch'])$(id).addEventListener('input',()=>{stopAudio();prefs[id]=Number($(id).value);updateAudioSettings();persistSession()});
+for(const [id,min,max] of [['advanceDelay',0,3000],['loopWait',0,10000]])$(id).addEventListener('change',()=>{prefs[id]=bounded($(id).value===''?NaN:Number($(id).value),min,max,prefs[id]);$(id).value=String(prefs[id]);if(id==='loopWait')stopAudio();persistSession()});
+$('loopEnabled').addEventListener('change',()=>{stopAudio();prefs.loop=$('loopEnabled').checked;$('loopWaitRow').hidden=!prefs.loop;persistSession()});
+function orderedEntries(group){
+ const items=Object.entries(PROFILE[group]),pattern=c=>c.replaceAll('.','0').replaceAll('-','1');
+ if(state.refSort==='dictionary')items.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);
+ else if(state.refSort==='length')items.sort((a,b)=>a[1].length-b[1].length||a[0].localeCompare(b[0]));
+ else if(state.refSort==='pattern')items.sort((a,b)=>pattern(a[1]).localeCompare(pattern(b[1]))||a[0].localeCompare(b[0]));
+ return items
+}
+function renderReference(){
+ const host=$('referenceGrid');host.replaceChildren();
+ for(const [group,title] of [['letters','英字'],['numbers','数字'],['symbols','記号']]){
+  const section=document.createElement('section');section.className='ref-section ref-'+group;
+  const h=document.createElement('h3');h.textContent=title;section.append(h);
+  const list=document.createElement('div');list.className='ref-list';list.dataset.group=group;
+  for(const [c,code] of orderedEntries(group)){const b=document.createElement('button');b.className='ref';b.type='button';const ch=document.createElement('b');ch.textContent=c;const sig=document.createElement('span');sig.textContent=notation(code);b.append(ch,sig);b.setAttribute('aria-label',c+' のモールス信号を再生');b.addEventListener('click',()=>play(c));list.append(b)}
+  section.append(list);if(group==='symbols'){const note=document.createElement('p');note.className='ref-footer';note.textContent='※ ! は慣用の拡張符号';section.append(note)}host.append(section)
+ }
+ layoutReference()
+}
+function layoutReference(){
+ const letters=document.querySelector('.ref-list[data-group="letters"]');if(!letters||$('referencePanel').hidden)return;
+ const width=letters.clientWidth||innerWidth-28,available=Math.max(120,innerHeight-180),rows=Math.max(4,Math.floor(available/32)),maxCols=Math.max(1,Math.floor(width/98)),cols=Math.min(maxCols,Math.max(1,Math.ceil(26/rows)));
+ letters.style.setProperty('--ref-rows',String(Math.ceil(26/cols)))
+}
+$('refSort').addEventListener('change',()=>{state.refSort=$('refSort').value;renderReference();persistSession()});
+window.addEventListener('resize',layoutReference);
+function switchTab(tab){if(tab===state.tab)return;cancelAdvance();saveDraft();stopAudio();state.tab=tab;for(const name of ['practice','reference']){const selected=name===tab;$(name+'Tab').setAttribute('aria-selected',String(selected));$(name+'Tab').tabIndex=selected?0:-1;$(name+'Panel').hidden=!selected}if(tab==='reference')layoutReference();persistSession()}
 for(const tab of ['practice','reference']){$(tab+'Tab').addEventListener('click',()=>switchTab(tab));$(tab+'Tab').addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const next=e.key==='Home'?'practice':e.key==='End'?'reference':tab==='practice'?'reference':'practice';switchTab(next);$(next+'Tab').focus()})}
-$('settingsOpen').addEventListener('click',()=>{$('settingsDialog').showModal()});$('settingsClose').addEventListener('click',()=>$('settingsDialog').close());
-syncFormats();updateAudioSettings();renderReference();nextQuestion();
+$('settingsOpen').addEventListener('click',()=>{cancelAdvance();$('settingsDialog').showModal()});$('settingsClose').addEventListener('click',()=>$('settingsDialog').close());
+restoreSession();
+for(const e of $('types').querySelectorAll('input'))e.checked=state.types.includes(e.value);
+$('speed').value=String(prefs.speed);$('pitch').value=String(prefs.pitch);$('advanceDelay').value=String(prefs.advanceDelay);$('loopEnabled').checked=prefs.loop;$('loopWait').value=String(prefs.loopWait);$('loopWaitRow').hidden=!prefs.loop;$('refSort').value=state.refSort;
+syncFormats();updateAudioSettings();renderReference();
+if(questionHistory.length){showQuestion(questionIndex);if(state.settingsPending)$('settingNote').textContent='新規出題から適用'}else nextQuestion();
+let draftTimer=null; $('answer').addEventListener('input',()=>{saveDraft();clearTimeout(draftTimer);draftTimer=setTimeout(persistSession,120)});
+window.addEventListener('pagehide',()=>{saveDraft();capturePosition();persistSession()});
+const controls=document.querySelector('.controls'),vv=window.visualViewport;
+function updateKeyboardLayout(){const focused=document.activeElement===$('answer'),touch= navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches,shrunken=vv&&vv.height+120<document.documentElement.clientHeight;controls.hidden=focused&&touch&&(shrunken||innerHeight<500)}
+$('answer').addEventListener('focus',updateKeyboardLayout);$('answer').addEventListener('blur',updateKeyboardLayout);vv?.addEventListener('resize',updateKeyboardLayout);window.addEventListener('resize',updateKeyboardLayout);
+
 </script></body></html>

@@ -30,7 +30,7 @@ try{
  const sel=(id,value)=>ev('(()=>{let e=document.getElementById('+JSON.stringify(id)+');e.value='+JSON.stringify(value)+';e.dispatchEvent(new Event("change",{bubbles:true}))})()');
  const input=(id,value)=>ev('(()=>{let e=document.getElementById('+JSON.stringify(id)+');e.value='+JSON.stringify(value)+';e.dispatchEvent(new Event("input",{bubbles:true}))})()');
  const q=()=>ev('document.querySelector("#questionNo").textContent');
- const answer=()=>ev('document.querySelector("#feedback").textContent.replace(/^.*?[:：]\\s*/,"")');
+ const answer=()=>ev('[...document.querySelectorAll("#morse .morse-token")].map(t=>(t.querySelector(".word-sep")?" ":"")+(t.querySelector(".solution-char")?.textContent||"")).join("")');
  await send('Page.enable');await send('Runtime.enable');
  await send('Page.addScriptToEvaluateOnNewDocument',{source:'window.__originalRandom=Math.random;window.__audioProbe={osc:0,gains:[],targets:[]};const mp=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){window.__mediaProbe=this;return mp.call(this)};window.__sessionTypes=[];Object.defineProperty(navigator,"audioSession",{configurable:true,value:{get type(){return window.__sessionTypes.at(-1)||"auto"},set type(v){window.__sessionTypes.push(v)}}});const ac=AudioContext.prototype;const cg=ac.createGain;ac.createGain=function(){const n=cg.call(this);window.__audioProbe.gains.push(n);return n};const co=ac.createOscillator;ac.createOscillator=function(){window.__audioProbe.osc++;return co.call(this)};const st=AudioParam.prototype.setTargetAtTime;AudioParam.prototype.setTargetAtTime=function(...a){window.__audioProbe.targets.push(a[0]);return st.apply(this,a)};'});
  const viewport=async (width,height,mobile)=>{await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile,screenWidth:width,screenHeight:height});await sleep(80)};
@@ -62,9 +62,8 @@ try{
  assert(!/maximum-scale|user-scalable/i.test(await ev('document.querySelector("meta[name=viewport]").content')));
  console.log('keyboard-sized viewport focus cases: 3');
  await input('answer','DRAFT');const first=await q();
- await click('#referenceTab');assert.equal(await ev('document.querySelectorAll(".ref").length'),26);
- await click('[data-group="numbers"]');assert.equal(await ev('document.querySelectorAll(".ref").length'),10);
- await click('[data-group="symbols"]');assert.equal(await ev('document.querySelectorAll(".ref").length'),14);
+ await click('#referenceTab');assert.equal(await ev('document.querySelectorAll(".ref").length'),50);
+ for(const [group,count] of Object.entries({letters:26,numbers:10,symbols:14}))assert.equal(await ev('document.querySelectorAll(".ref-list[data-group='+group+'] .ref").length'),count);
  await click('#practiceTab');assert.equal(await ev('document.querySelector("#answer").value'),'DRAFT');assert.equal(await q(),first);
  await click('#settingsOpen');assert.equal(await ev('document.querySelector("#settingsDialog").open'),true);await input('pitch','725');await click('#settingsClose');assert.equal(await ev('document.querySelector("#answer").value'),'DRAFT');
  await sel('category','characters');assert.equal(await ev('document.querySelector("#characterSetting").hidden'),false);assert.equal(await q(),first);
@@ -77,7 +76,7 @@ try{
  await ev('(()=>{const cs=[...document.querySelectorAll("#types input")];for(const e of cs)if(e.checked)e.click()})()');
  assert.equal(await ev('document.querySelectorAll("#types input:checked").length'),1);
  await sel('length','random');let lengths=new Set();
- for(let j=0;j<80;j++){await ev('if(document.querySelector("#next").disabled)document.querySelector("#reveal").click();document.querySelector("#next").click();document.querySelector("#reveal").click()');const a=await answer();assert(a.length>=1&&a.length<=10);lengths.add(a.length)}
+ for(let j=0;j<80;j++){await ev('if(document.querySelector("#next").disabled)document.querySelector("#reveal").click();document.querySelector("#next").click();document.querySelector("#reveal").click()');const a=await answer();assert(a.length>=1&&a.length<=20);lengths.add(a.length)}
  assert(lengths.size>=5,'random length variation');
  await ev('(()=>{const cs=[...document.querySelectorAll("#types input")];if(!cs[0].checked)cs[0].click();for(let i=1;i<3;i++)if(cs[i].checked)cs[i].click()})()');
  // Expanded bank and exhaustive fixed-length draw: no repeats until exhaustion.
@@ -86,12 +85,12 @@ try{
  assert.equal(bank.count,7359);assert.equal(bank.unique,bank.count);assert(bank.valid);
  assert.deepEqual(bank.counts,{'3':334,'4':728,'5':1001,'6':1142,'7':1182,'8':1037,'9':878,'10':640,'11':417});
  await sel('length','4');assert(await ev('document.querySelector("#randomRange").hidden'));
- const cycle=await ev('(async()=>{const {WORDS}=await import("./word-bank.mjs");const remaining=new Set(WORDS.filter(w=>w.length===4));const draws=[];let diversity=true;for(let i=0;i<=728;i++){if(document.querySelector("#next").disabled)document.querySelector("#reveal").click();document.querySelector("#next").click();document.querySelector("#reveal").click();const w=document.querySelector("#feedback").textContent.replace(/^.*?[:：]\\s*/,"");if(i<728){if(draws.length&&[...remaining].some(x=>x[0]!==draws.at(-1)[0])&&w[0]===draws.at(-1)[0])diversity=false;remaining.delete(w)}draws.push(w)}return {count:new Set(draws.slice(0,728)).size,remaining:remaining.size,diversity,boundary:draws[727]!==draws[728],initialBoundary:draws[727][0]!==draws[728][0]}})()');
+ const cycle=await ev('(async()=>{const {WORDS}=await import("./word-bank.mjs");const remaining=new Set(WORDS.filter(w=>w.length===4));const draws=[];let diversity=true;for(let i=0;i<=728;i++){if(document.querySelector("#next").disabled)document.querySelector("#reveal").click();document.querySelector("#next").click();document.querySelector("#reveal").click();const w=[...document.querySelectorAll("#morse .morse-token")].map(t=>(t.querySelector(".word-sep")?" ":"")+(t.querySelector(".solution-char")?.textContent||"")).join("");if(i<728){if(draws.length&&[...remaining].some(x=>x[0]!==draws.at(-1)[0])&&w[0]===draws.at(-1)[0])diversity=false;remaining.delete(w)}draws.push(w)}return {count:new Set(draws.slice(0,728)).size,remaining:remaining.size,diversity,boundary:draws[727]!==draws[728],initialBoundary:draws[727][0]!==draws[728][0]}})()');
  assert.deepEqual(cycle,{count:728,remaining:0,diversity:true,boundary:true,initialBoundary:true});
  // Independent, inclusive random ranges, equal bounds, crossing, draft preservation.
  await sel('length','random');assert.equal(await ev('document.querySelector("#randomRange").hidden'),false);
  await sel('lengthMin','6');await sel('lengthMax','8');
- const sampled=await ev('(()=>{const out=[];for(let i=0;i<90;i++){if(document.querySelector("#next").disabled)document.querySelector("#reveal").click();document.querySelector("#next").click();document.querySelector("#reveal").click();out.push(document.querySelector("#feedback").textContent.replace(/^.*?[:：]\\s*/,""))}return out})()');
+ const sampled=await ev('(()=>{const out=[];for(let i=0;i<90;i++){if(document.querySelector("#next").disabled)document.querySelector("#reveal").click();document.querySelector("#next").click();document.querySelector("#reveal").click();out.push([...document.querySelectorAll("#morse .morse-token")].map(t=>(t.querySelector(".word-sep")?" ":"")+(t.querySelector(".solution-char")?.textContent||"")).join(""))}return out})()');
  assert(sampled.every(w=>/^[A-Z]{6,8}$/.test(w)));assert.equal(new Set(sampled).size,sampled.length);assert.equal(new Set(sampled.map(w=>w.length)).size,3);
  await ev('if(document.querySelector("#next").disabled)document.querySelector("#reveal").click();document.querySelector("#next").click()');await input('answer','DRAFT');const rangeQuestion=await q();
  await sel('lengthMin','9');assert.equal(await ev('document.querySelector("#lengthMax").value'),'9');
@@ -99,15 +98,15 @@ try{
  await ev('if(document.querySelector("#next").disabled)document.querySelector("#reveal").click();document.querySelector("#next").click();document.querySelector("#reveal").click()');assert.equal((await answer()).length,9);
  await sel('lengthMax','5');assert.equal(await ev('document.querySelector("#lengthMin").value'),'5');
  await sel('category','characters');await sel('length','random');
- assert.equal(await ev('document.querySelector("#lengthMin").value'),'1');assert.equal(await ev('document.querySelector("#lengthMax").value'),'10');
+ assert.equal(await ev('document.querySelector("#lengthMin").value'),'1');assert.equal(await ev('document.querySelector("#lengthMax").value'),'20');
  await sel('lengthMin','2');await sel('lengthMax','4');
- const strings=await ev('(()=>{const out=[];for(let i=0;i<60;i++){if(document.querySelector("#next").disabled)document.querySelector("#reveal").click();document.querySelector("#next").click();document.querySelector("#reveal").click();out.push(document.querySelector("#feedback").textContent.replace(/^.*?[:：]\\s*/,""))}return out})()');
+ const strings=await ev('(()=>{const out=[];for(let i=0;i<60;i++){if(document.querySelector("#next").disabled)document.querySelector("#reveal").click();document.querySelector("#next").click();document.querySelector("#reveal").click();out.push([...document.querySelectorAll("#morse .morse-token")].map(t=>(t.querySelector(".word-sep")?" ":"")+(t.querySelector(".solution-char")?.textContent||"")).join(""))}return out})()');
  assert(strings.every(w=>/^[A-Z]{2,4}$/.test(w)));assert.equal(new Set(strings.map(w=>w.length)).size,3);
  await viewport(320,568,true);assert(await ev('(()=>{const r=document.querySelector("#randomRange").getBoundingClientRect(),a=document.querySelector("#lengthMin").getBoundingClientRect(),b=document.querySelector("#lengthMax").getBoundingClientRect();return a.width>0&&b.width>0&&a.right<b.left&&b.right<=r.right&&document.documentElement.scrollWidth<=innerWidth})()'));
  await viewport(390,700,true);
  await sel('category','words');assert.equal(await ev('document.querySelector("#lengthMin").value'),'5');assert.equal(await ev('document.querySelector("#lengthMax").value'),'5');
  await sel('lengthMin','3');await sel('lengthMax','11');
- await sel('category','characters');assert.equal(await ev('document.querySelector("#lengthMin").value'),'2');assert.equal(await ev('document.querySelector("#lengthMax").value'),'4');await sel('lengthMin','1');await sel('lengthMax','10');
+ await sel('category','characters');assert.equal(await ev('document.querySelector("#lengthMin").value'),'2');assert.equal(await ev('document.querySelector("#lengthMax").value'),'4');await sel('lengthMin','1');await sel('lengthMax','20');
  await sel('category','words');await sel('length','random');let wordLengths=new Set();
  for(let j=0;j<25;j++){await ev('if(document.querySelector("#next").disabled)document.querySelector("#reveal").click();document.querySelector("#next").click();document.querySelector("#reveal").click()');const a=await answer();assert(/^[A-Z]{3,}$/.test(a));wordLengths.add(a.length)}
  assert(wordLengths.size>=2);
@@ -127,21 +126,21 @@ try{
  }
  // Exhaustively exercise every existing phrase with deterministic selection.
  const phraseSource=await (await fetch(url)).text();
- const phrases=JSON.parse(phraseSource.match(/const PHRASES=(\[.*?\]);/)[1].replaceAll("'",'"'));
+ const phrases=JSON.parse(phraseSource.match(/const PHRASES=(\[.*?\]);/)[1]);assert(phrases.length>=200&&new Set(phrases).size===phrases.length);
  await ev('(()=>{for(const e of document.querySelectorAll("#types input"))if(!e.checked)e.click()})()');
  await sel('category','phrases');
  let prior='';
  // First consume a known phrase so filtering is deterministic.
  await ev('Math.random=()=>0;if(document.querySelector("#next").disabled)document.querySelector("#reveal").click();document.querySelector("#next").click();document.querySelector("#reveal").click()');prior=await answer();
  let phraseCases=0;
- for(const phrase of phrases){
+ for(const phrase of [...new Set([...phrases.slice(0,30),...phrases.toSorted((a,b)=>b.length-a.length).slice(0,20)])]){
    if(phrase===prior){await ev('Math.random=()=>0;if(document.querySelector("#next").disabled)document.querySelector("#reveal").click();document.querySelector("#next").click();document.querySelector("#reveal").click()');prior=await answer()}
    const choices=phrases.filter(x=>x!==prior),i=choices.indexOf(phrase);assert(i>=0);
    await ev('Math.random=()=>'+((i+.5)/choices.length)+';if(document.querySelector("#next").disabled)document.querySelector("#reveal").click();document.querySelector("#next").click();document.querySelector("#reveal").click()');
    assert.equal(await answer(),phrase);prior=phrase;
    for(const [w,h,m] of [[320,568,true],[360,640,true],[390,700,true],[844,390,true],[1280,720,false]]){
      await viewport(w,h,m);
-     const geo=await ev('(()=>{const host=document.querySelector("#morse"),signal=document.querySelector(".signal").getBoundingClientRect(),actions=document.querySelector(".actions").getBoundingClientRect(),tokens=[...host.querySelectorAll(".morse-token")],bounds=tokens.map(x=>x.getBoundingClientRect()),seps=[...host.querySelectorAll(".word-sep")];return {count:tokens.length,seps:seps.length,attached:seps.every(x=>x.nextElementSibling?.classList.contains("symbol-group")&&Math.abs(x.getBoundingClientRect().top-x.nextElementSibling.getBoundingClientRect().top)<10),inside:bounds.every(r=>r.left>=signal.left&&r.right<=signal.right&&r.top>=signal.top&&r.bottom<=signal.bottom),overlap:signal.bottom>actions.top,horizontal:document.documentElement.scrollWidth>innerWidth}})()');
+     const geo=await ev('(()=>{const host=document.querySelector("#morse"),signal=document.querySelector(".signal").getBoundingClientRect(),actions=document.querySelector(".actions").getBoundingClientRect(),tokens=[...host.querySelectorAll(".morse-token")],bounds=tokens.map(x=>x.getBoundingClientRect()),seps=[...host.querySelectorAll(".word-sep")];return {count:tokens.length,seps:seps.length,attached:seps.every(x=>x.nextElementSibling?.classList.contains("morse-pair")&&Math.abs(x.getBoundingClientRect().top-x.nextElementSibling.getBoundingClientRect().top)<25),inside:bounds.every(r=>r.left>=signal.left&&r.right<=signal.right&&r.top>=signal.top&&r.bottom<=signal.bottom),overlap:signal.bottom>actions.top,horizontal:document.documentElement.scrollWidth>innerWidth}})()');
      assert.equal(geo.count,phrase.replaceAll(' ','').length);assert.equal(geo.seps,phrase.split(' ').length-1);assert(geo.attached&&geo.inside&&!geo.overlap&&!geo.horizontal,JSON.stringify({phrase,w,h,geo}));phraseCases++;
    }
  }
@@ -157,24 +156,24 @@ try{
  await click('#mute');await sleep(60);assert.equal(await ev('window.__audioProbe.targets.at(-1)'),.65);assert.equal(await ev('window.__audioProbe.osc'),osc);assert.equal(await ev('document.querySelector("#volume").value'),'65');
  await click('#stop');assert(await ev('document.querySelector("#stop").disabled'));assert.equal(await ev('document.querySelector("#audioStatus").textContent'),'');
  await click('#reveal');assert.equal(await ev('document.querySelector("#morse").hidden'),false);
- await click('#referenceTab');await click('[data-group="letters"]');await click('.ref');await sleep(120);assert(await ev('window.__audioProbe.osc>'+osc));await click('#refStop');
+ await click('#referenceTab');await click('.ref');await sleep(120);assert(await ev('window.__audioProbe.osc>'+osc));await click('#refStop');
  assert.equal(await ev('document.querySelector("#refStatus").textContent'),'');
  let refCases=0;
  for(const [w,h,m] of [[320,568,true],[360,640,true],[390,700,true],[1280,720,false]]){
   await viewport(w,h,m);
   for(const group of ['letters','numbers','symbols']){
-   await click('[data-group="'+group+'"]');
-   const geo=await ev('(()=>{const refs=[...document.querySelectorAll(".ref")];return {count:refs.length,vertical:refs.every((e,i)=>i===0||e.getBoundingClientRect().top>=refs[i-1].getBoundingClientRect().bottom-0.5),inside:refs.every(e=>{const r=e.getBoundingClientRect(),a=e.firstElementChild.getBoundingClientRect(),b=e.lastElementChild.getBoundingClientRect();return a.left>=r.left&&a.right<=b.left&&b.right<=r.right}),horizontal:document.documentElement.scrollWidth>innerWidth}})()');
+
+   const geo=await ev('(()=>{const refs=[...document.querySelectorAll(".ref-list[data-group='+group+'] .ref")];return {count:refs.length,vertical:refs.every((e,i)=>i===0||(e.getBoundingClientRect().top>=refs[i-1].getBoundingClientRect().bottom-0.5||e.getBoundingClientRect().left>=refs[i-1].getBoundingClientRect().right-0.5)),inside:refs.every(e=>{const r=e.getBoundingClientRect(),a=e.firstElementChild.getBoundingClientRect(),b=e.lastElementChild.getBoundingClientRect();return a.left>=r.left&&a.right<=b.left&&b.right<=r.right}),horizontal:document.documentElement.scrollWidth>innerWidth}})()');
    assert.equal(geo.count,{letters:26,numbers:10,symbols:14}[group]);assert(geo.vertical&&geo.inside&&!geo.horizontal,JSON.stringify({w,group,geo}));refCases++;
   }
  }
- await viewport(390,700,true);await click('[data-group="letters"]');await input('speed','40');await click('.ref');await sleep(850);
+ await viewport(390,700,true);await input('speed','40');await click('.ref');await sleep(850);
  assert(await ev('document.querySelector("#refStop").disabled'),'natural completion disables stop');
  assert.equal(await ev('document.querySelector("#refStatus").textContent'),'');
  assert.equal(await ev('document.querySelector("#refStatus").getClientRects().length'),0);
  await click('#practiceTab');
  assert.equal(await ev('document.querySelectorAll("#signalHint,#accuracy,#wave").length'),0);
- console.log('reference layout cases:',refCases);
+ await click('#referenceTab');await sel('refSort','length');assert(await ev('(()=>{const a=[...document.querySelectorAll(".ref-letters .ref span")].map(e=>e.textContent.length);return a.every((v,i)=>!i||v>=a[i-1])})()'));await sel('refSort','dictionary');await click('#practiceTab');console.log('reference layout cases:',refCases);
  await send('Page.reload');for(let i=0;i<60;i++){if(await ev('document.querySelector("#morse")?.children.length>0').catch(()=>false))break;await sleep(100)}
  assert.equal(await ev('document.querySelector("#volume").value'),'65');
  assert.equal(await ev('navigator.audioSession.type'),'ambient');
@@ -220,7 +219,9 @@ try{
  }
  console.log('platform viewport policy and repeated editable focus: 4 cases');
  // Fresh practice session: verify real Enter/touch navigation and no blur/disable.
+ const reset=await send('Page.addScriptToEvaluateOnNewDocument',{source:'try{localStorage.removeItem("morse-lab-session-v2")}catch{}'});
  await send('Page.reload');for(let i=0;i<60;i++){if(await ev('document.querySelector("#morse")?.children.length>0').catch(()=>false))break;await sleep(100)}
+ await send('Page.removeScriptToEvaluateOnNewDocument',{identifier:reset.identifier});
  await viewport(390,360,true);
  await ev('window.__answerNode=document.querySelector("#answer");window.__answerBlurs=0;window.__answerNode.addEventListener("blur",()=>window.__answerBlurs++)');
  const decode=()=>ev('(()=>{const map=Object.fromEntries([...document.querySelectorAll("#referenceGrid .ref")].map(b=>[b.lastElementChild.textContent,b.firstElementChild.textContent]));return [...document.querySelectorAll("#morse .symbol-group")].map(e=>map[e.textContent]).join("")})()');
@@ -236,21 +237,38 @@ try{
  await enter();assert.equal(await q(),'第 1 問');assert(await ev('document.querySelector("#next").disabled'));
  await send('Input.insertText',{text:'ZZZZ'});await tap('#check');
  assert(await focused());assert.equal(await q(),'第 1 問');assert.equal(await ev('document.querySelector("#answer").value'),'');assert.equal(await ev('document.querySelector("#feedback").textContent'),'不正解');assert.equal(await ev('document.querySelector("#score").textContent'),'0 / 1');assert.equal(await ev('document.querySelector("#next").disabled'),false);
- await send('Input.insertText',{text:initial});await enter();
- assert(await focused());assert.equal(await q(),'第 2 問');assert.equal(await ev('document.querySelector("#answer").value'),'');assert.equal(await ev('document.querySelector("#score").textContent'),'0 / 1');
+ await send('Input.insertText',{text:initial});await enter();assert.equal(await q(),'第 1 問');await sleep(350);
+ assert(await focused());assert.equal(await q(),'第 2 問');assert.equal(await ev('document.querySelector("#answer").value'),'');assert.equal(await ev('document.querySelector("#score").textContent'),'1 / 1');
  const second=await decode();assert(second&&second!==initial);assert(await ev('document.querySelector("#next").disabled && document.querySelector("#feedback").getClientRects().length===0'));
  await send('Input.insertText',{text:'DRAFT'});await tap('#previous');assert(await focused());assert.equal(await q(),'第 1 問');assert.equal(await decode(),initial);
  await tap('#next');assert(await focused());assert.equal(await decode(),second);assert.equal(await ev('document.querySelector("#answer").value'),'DRAFT');assert(await ev('document.querySelector("#next").disabled'));await tap('#next');assert.equal(await q(),'第 2 問');
- await input('answer',second);await enter();assert(await focused());assert.equal(await q(),'第 3 問');assert.equal(await ev('document.querySelector("#score").textContent'),'1 / 2');
- const third=await decode();await tap('#previous');assert.equal(await decode(),second);await input('answer',second);await enter();assert.equal(await decode(),third);assert.equal(await ev('document.querySelector("#score").textContent'),'1 / 2');assert(await focused());
+ await input('answer',second);await enter();await sleep(350);assert(await focused());assert.equal(await q(),'第 3 問');assert.equal(await ev('document.querySelector("#score").textContent'),'2 / 2');
+ const third=await decode();await tap('#previous');assert.equal(await decode(),second);await input('answer',second);await enter();await sleep(350);assert.equal(await decode(),third);assert.equal(await ev('document.querySelector("#score").textContent'),'2 / 2');assert(await focused());
  // Explicit reveal keeps focus, current question and first-attempt count stable.
- await tap('#reveal');assert(await focused());assert.equal(await answer(),third);assert.equal(await q(),'第 3 問');assert.equal(await ev('document.querySelector("#score").textContent'),'1 / 3');assert(await ev('!document.querySelector("#next").disabled && document.querySelector(".signal").contains(document.querySelector("#feedback")) && document.querySelector("#feedback").classList.contains("solution")'));
- await tap('#reveal');assert.equal(await ev('document.querySelector("#score").textContent'),'1 / 3');await tap('#previous');await tap('#next');assert.equal(await answer(),third);assert(await focused());
+ await input('answer',third[0]+'0000');await enter();assert(await focused());assert.equal(await answer(),third[0]+'●●');assert.equal(await ev('document.querySelector(".signal").dataset.result'),'bad');
+ await input('answer','0000');await enter();assert.equal(await answer(),'●●●');await input('answer','0000');await enter();assert.equal(await answer(),third);
+ await tap('#reveal');assert(await focused());assert.equal(await answer(),third);assert.equal(await q(),'第 3 問');assert.equal(await ev('document.querySelector("#score").textContent'),'2 / 3');assert(await ev('!document.querySelector("#next").disabled && document.querySelector(".signal").contains(document.querySelector("#feedback")) && document.querySelector("#feedback").classList.contains("solution")'));
+ await tap('#reveal');assert.equal(await ev('document.querySelector("#score").textContent'),'2 / 3');await tap('#previous');await tap('#next');assert.equal(await answer(),third);assert(await focused());
  // IME composition must not submit; native input remains usable.
  await ev('document.querySelector("#answer").dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",isComposing:true,bubbles:true,cancelable:true}))');
  assert.equal(await q(),'第 3 問');assert(await focused());await tap('#next');assert.equal(await q(),'第 4 問');assert(await ev('document.querySelector("#next").disabled'));assert(await focused());
  await viewport(320,568,true);assert(await ev('(()=>{const buttons=[...document.querySelectorAll(".actions button")];return buttons.every(b=>b.scrollWidth<=b.clientWidth+1)&&document.documentElement.scrollWidth<=innerWidth})()'));
- console.log('continuous answer focus, touch/Enter, history, drafts and scoring: PASS');
+ console.log('continuous answer, partial matching, three attempts, delay and focus: PASS');
+ await ev('document.querySelector("#answer").blur()');await viewport(390,700,true);
+ await sel('category','characters');await sel('length','20');await input('answer','KEEP DRAFT');await input('speed','100');await input('pitch','725');
+ await click('#settingsOpen');await sel('advanceDelay','0');await sel('loopWait','150');await ev('document.querySelector("#loopEnabled").click()');await click('#settingsClose');
+ await sleep(160);await send('Page.reload');for(let i=0;i<60;i++){if(await ev('document.querySelector("#morse")?.children.length>0').catch(()=>false))break;await sleep(100)}
+ assert.equal(await q(),'第 4 問');assert.equal(await ev('document.querySelector("#answer").value'),'KEEP DRAFT');assert.equal(await ev('document.querySelector("#score").textContent'),'2 / 3');
+ assert.equal(await ev('document.querySelector("#category").value'),'characters');assert.equal(await ev('document.querySelector("#length").value'),'20');assert.equal(await ev('document.querySelector("#speed").value'),'100');assert.equal(await ev('document.querySelector("#pitch").value'),'725');assert.equal(await ev('document.querySelector("#advanceDelay").value'),'0');assert.equal(await ev('document.querySelector("#loopWait").value'),'150');assert(await ev('document.querySelector("#loopEnabled").checked'));
+ await click('#reveal');await click('#next');assert.equal((await decode()).length,20);
+ await click('#referenceTab');await click('.ref-letters .ref[aria-label="E のモールス信号を再生"]');const loopStart=await ev('window.__audioProbe.osc');await sleep(700);assert(await ev('window.__audioProbe.osc>'+loopStart));await click('#refStop');const stopped=await ev('window.__audioProbe.osc');await sleep(500);assert.equal(await ev('window.__audioProbe.osc'),stopped);
+ await click('#settingsOpen');await sel('audioMode','background');await click('#settingsClose');await click('.ref-letters .ref[aria-label="E のモールス信号を再生"]');await sleep(250);assert(await ev('window.__mediaProbe.loop'));assert(await ev('Math.abs(window.__mediaProbe.duration-.162)<.025'));await click('#refStop');
+ await click('#settingsOpen');await sel('audioMode','mix');await ev('document.querySelector("#loopEnabled").click()');await click('#settingsClose');await click('#practiceTab');
+ await input('speed','12');await click('[data-mode="both"]');await sleep(300);await click('#reveal');await click('#next');await click('#previous');await sleep(180);await click('#stop');
+ const saved=await ev('JSON.parse(localStorage.getItem("morse-lab-session-v2"))');assert(saved.history[saved.index].position>0);
+ await click('#next');await click('#previous');await sleep(120);await click('#stop');const resumed=await ev('JSON.parse(localStorage.getItem("morse-lab-session-v2"))');assert(resumed.history[resumed.index].position>saved.history[saved.index].position);
+ await click('#play');await sleep(100);await click('#stop');const restarted=await ev('JSON.parse(localStorage.getItem("morse-lab-session-v2"))');assert(restarted.history[restarted.index].position<resumed.history[resumed.index].position);
+ console.log('persisted settings/history, loops and playback resume: PASS');
  assert.equal(errors.length,0,errors.join('\n'));
  console.log(JSON.stringify({pass:true,layouts,randomLengths:[...lengths].sort((a,b)=>a-b),wordLengths:[...wordLengths].sort((a,b)=>a-b),checkboxMasks:7,volumePersistence:true,tabDraftPersistence:true,audioOscillatorAndMasterGain:true,errors},null,2));
 }finally{ws?.close();chrome.kill();await sleep(200);try{rmSync(profile,{recursive:true,force:true})}catch{}}

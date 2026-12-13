@@ -33,6 +33,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 #practicePanel{justify-content:flex-start}.practice{flex:0 0 auto;gap:6px}.practice .signal{flex:0 0 auto;min-height:92px;padding:8px}.practice #answer{font-size:18px;line-height:1.3;min-height:44px;scroll-margin-top:12px}.practice #answer::placeholder{font-size:inherit}.practice .feedback{min-height:24px;line-height:1.3}.practice .answer{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:stretch;gap:6px}.practice .answer #check{font-size:14px;white-space:nowrap;padding:4px 10px;min-height:44px}.practice .actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.practice .actions button{min-height:40px;padding:4px 3px;white-space:nowrap;font-size:13px}.practice .actions .next{width:auto;margin:0}.controls{flex:0 0 auto}.field select{font-size:16px}.settings-dialog .mode-select{font-size:16px}
 @media(max-width:560px){.practice{gap:5px}.practice .signal{min-height:78px;padding:6px}.practice #answer{font-size:18px;padding:9px 8px}.practice .answer #check{padding:4px 7px}.practice .actions button{font-size:12px;padding:4px 2px}.controls{gap:5px}.field select{font-size:16px}.types label{min-height:36px}.practice .feedback{min-height:20px}.score .setting-note{min-width:0}.practice .score{line-height:1.15}.practice{padding-top:6px}}
 .range-length{flex:1;gap:6px}.range-length select{min-width:0;flex:1;width:0}.range-length span{flex:none;color:var(--muted)}
+.practice .actions{grid-template-columns:1fr 1fr 1.3fr .85fr .85fr}.practice .actions button{min-width:0}.practice .actions #previous,.practice .actions #next{font-weight:650}.practice #answer{touch-action:manipulation}
 </style>
 </head>
 <body><main>
@@ -44,9 +45,9 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <section id="practicePanel" class="workspace" role="tabpanel" aria-labelledby="practiceTab">
 <section class="panel practice" aria-label="練習問題">
 <div class="score"><span id="questionNo">第 1 問</span><span class="setting-note" id="settingNote" role="status"></span><span>正答 <b id="score">0 / 0</b></span></div>
-<form id="answerForm" class="answer"><input id="answer" type="text" aria-label="読み取った文字" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="読み取った文字を入力" inputmode="text" enterkeyhint="done" maxlength="100"><button id="check" class="primary" type="submit">答え合わせ</button></form>
+<form id="answerForm" class="answer"><input id="answer" type="text" aria-label="読み取った文字" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="読み取った文字を入力" inputmode="text" enterkeyhint="go" maxlength="100"><button id="check" class="primary" type="submit">答え合わせ</button></form>
 <div class="signal"><div id="morse" class="morse" aria-label="モールス符号"></div><div id="audioVisual" hidden role="img" aria-label="音声問題"><svg class="listen-icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M8 27v-4a16 16 0 0 1 32 0v4M8 26h6a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-2a4 4 0 0 1-4-4zm32 0h-6a3 3 0 0 0-3 3v9a3 3 0 0 0 3 3h2a4 4 0 0 0 4-4z"/></svg></div><div class="audio-status" id="audioStatus" role="status"></div></div>
-<div class="actions"><button id="play" type="button">▶ 再生</button><button id="stop" type="button" disabled>■ 停止</button><button id="reveal" type="button">正解を見る</button><button class="next" id="next" type="button">次の問題</button></div>
+<div class="actions"><button id="play" type="button">▶ 再生</button><button id="stop" type="button" disabled>■ 停止</button><button id="reveal" type="button">正解を見る</button><button id="previous" type="button" disabled aria-label="前の問題">‹ 前問</button><button class="next" id="next" type="button" aria-label="次の問題">次問 ›</button></div>
 <div class="feedback" id="feedback" role="status" aria-live="polite"></div>
 </section>
 <div class="panel controls" aria-label="出題設定">
@@ -59,7 +60,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 </section>
 <section class="reference workspace" id="referencePanel" role="tabpanel" aria-labelledby="referenceTab" hidden>
 <div class="panel"><div class="ref-header"><div class="seg" id="refGroups" role="group" aria-label="符号の種類"><button type="button" data-group="letters" aria-pressed="true">英字</button><button type="button" data-group="numbers" aria-pressed="false">数字</button><button type="button" data-group="symbols" aria-pressed="false">記号</button></div><button type="button" id="refStop" disabled>■ 停止</button></div><div id="referenceGrid" class="reference-grid"></div><p class="ref-footer" id="refNote" hidden>※ ! は慣用の拡張符号です。</p><div class="audio-status" id="refStatus" role="status"></div></div></section>
-<dialog id="settingsDialog" class="settings-dialog" aria-labelledby="settingsTitle"><div class="dialog-head"><h2 id="settingsTitle">設定</h2><button id="settingsClose" type="button">閉じる</button></div><div class="setting"><span id="themeLabel" class="setting-label">外観</span><div class="seg" id="themeModes" role="group" aria-labelledby="themeLabel"><button type="button" data-theme-mode="system" aria-pressed="true">端末設定</button><button type="button" data-theme-mode="light" aria-pressed="false">ライト</button><button type="button" data-theme-mode="dark" aria-pressed="false">ダーク</button></div></div><div class="setting"><label class="setting-label" for="audioMode">音声</label><select class="mode-select" id="audioMode"><option value="mix">他音源と共存</option><option value="background">バックグラウンド優先</option></select><p class="hint" id="audioModeNote" role="status"></p></div><div class="setting"><div class="range-row"><label for="pitch">音高</label><input type="range" id="pitch" min="300" max="1000" step="25" value="600"><output id="pitchValue" for="pitch">600 Hz</output></div></div><details class="technical"><summary>規格・バージョン</summary><p class="hint" id="timing"></p><p class="hint">短点 : 長点 = 1 : 3 ／ 符号内・文字間・単語間 = 1 : 3 : 7</p><p class="hint"><a href="https://www.itu.int/rec/R-REC-M.1677-1-200910-I" target="_blank" rel="noopener noreferrer">ITU-R M.1677-1</a> ・ v0.5.0</p><p class="hint"><a href="./WORD_BANK_NOTICE.md" target="_blank" rel="noopener noreferrer">英単語データ出典</a></p></details></dialog>
+<dialog id="settingsDialog" class="settings-dialog" aria-labelledby="settingsTitle"><div class="dialog-head"><h2 id="settingsTitle">設定</h2><button id="settingsClose" type="button">閉じる</button></div><div class="setting"><span id="themeLabel" class="setting-label">外観</span><div class="seg" id="themeModes" role="group" aria-labelledby="themeLabel"><button type="button" data-theme-mode="system" aria-pressed="true">端末設定</button><button type="button" data-theme-mode="light" aria-pressed="false">ライト</button><button type="button" data-theme-mode="dark" aria-pressed="false">ダーク</button></div></div><div class="setting"><label class="setting-label" for="audioMode">音声</label><select class="mode-select" id="audioMode"><option value="mix">他音源と共存</option><option value="background">バックグラウンド優先</option></select><p class="hint" id="audioModeNote" role="status"></p></div><div class="setting"><div class="range-row"><label for="pitch">音高</label><input type="range" id="pitch" min="300" max="1000" step="25" value="600"><output id="pitchValue" for="pitch">600 Hz</output></div></div><details class="technical"><summary>規格・バージョン</summary><p class="hint" id="timing"></p><p class="hint">短点 : 長点 = 1 : 3 ／ 符号内・文字間・単語間 = 1 : 3 : 7</p><p class="hint"><a href="https://www.itu.int/rec/R-REC-M.1677-1-200910-I" target="_blank" rel="noopener noreferrer">ITU-R M.1677-1</a> ・ v0.5.1</p><p class="hint"><a href="./WORD_BANK_NOTICE.md" target="_blank" rel="noopener noreferrer">英単語データ出典</a></p></details></dialog>
 </main>
 <script type="module">
 import {createAudioOutputLevel,validateOutputLevel} from './vendor/audio-output-level.mjs';
@@ -76,6 +77,8 @@ const notation=s=>s.replace(/\./g,'・').replace(/-/g,'―');
 function pick(arr){return arr[Math.floor(Math.random()*arr.length)]}
 
 const state={mode:'text',category:'words',lengthByCategory:{words:'3',characters:'random'},rangeByCategory:{words:[3,11],characters:[1,10]},types:['letters'],question:'',number:0,correct:0,attempted:0,graded:false,tab:'practice',refGroup:'letters',settingsPending:false};
+const questionHistory=[];
+let questionIndex=-1;
 const CHAR_LENGTHS=Array.from({length:10},(_,i)=>i+1);
 const WORD_LENGTHS=[...new Set(WORDS.map(w=>w.length))].filter(n=>n>=3).sort((a,b)=>a-b);
 function allowedLengths(category){return category==='words'?WORD_LENGTHS:CHAR_LENGTHS}
@@ -208,8 +211,41 @@ function displayMorse(text){const host=$('morse'),words=encode(text);host.replac
 function renderMode(){const visible=state.mode!=='audio'||state.graded;$('morse').hidden=!visible;$('audioVisual').hidden=visible;for(const b of $('modes').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.mode===state.mode))}
 function updateScore(){$('questionNo').textContent='第 '+state.number+' 問';$('score').textContent=state.correct+' / '+state.attempted}
 function markPending(){state.settingsPending=true;$('settingNote').textContent='次の問題から適用'}
-function nextQuestion(autoplay=false){stopAudio();state.question=generate(state.category,state.lengthByCategory[state.category],state.types,state.question);state.number++;state.graded=false;state.settingsPending=false;$('settingNote').textContent='';$('next').classList.remove('primary');$('answer').value='';$('answer').disabled=false;$('check').disabled=false;$('reveal').disabled=false;$('feedback').className='feedback';$('feedback').textContent='';displayMorse(state.question);renderMode();updateScore();if(autoplay&&state.mode!=='text')play(state.question)}
-function grade(reveal=false){if(state.graded)return;const input=PROFILE.normalize($('answer').value);if(!reveal&&!input){$('feedback').textContent='答えを入力してください。';$('answer').focus();return}state.graded=true;$('next').classList.add('primary');state.attempted++;const correct=!reveal&&input===state.question;if(correct)state.correct++;const f=$('feedback');f.className='feedback '+(correct?'good':reveal?'':'bad');f.replaceChildren();const title=document.createElement('strong');title.textContent=correct?'正解！':reveal?'正解：':'不正解。正解：';f.append(title);if(!correct)f.append(document.createTextNode(' '+state.question));$('check').disabled=true;$('reveal').disabled=true;$('answer').disabled=true;renderMode();updateScore()}
+function currentEntry(){return questionHistory[questionIndex]}
+function focusAnswer(){const input=$('answer');if(document.activeElement!==input)input.focus({preventScroll:true})}
+function saveDraft(){const entry=currentEntry();if(entry)entry.draft=$('answer').value}
+function showQuestion(index,autoplay=false,keepFocus=false){
+  stopAudio();questionIndex=index;const entry=currentEntry();state.question=entry.text;state.number=index+1;state.graded=false;
+  $('answer').value=entry.draft;$('previous').disabled=index===0;$('next').classList.remove('primary');$('feedback').className='feedback';$('feedback').textContent='';
+  displayMorse(state.question);renderMode();updateScore();
+  if(keepFocus)focusAnswer();
+  if(autoplay&&state.mode!=='text')play(state.question)
+}
+function nextQuestion(autoplay=false,keepFocus=document.activeElement===$('answer')){
+  saveDraft();
+  const index=questionIndex+1;
+  if(index===questionHistory.length){
+    const text=generate(state.category,state.lengthByCategory[state.category],state.types,state.question);
+    questionHistory.push({text,draft:'',firstResult:null});
+    state.settingsPending=false;$('settingNote').textContent=''
+  }
+  showQuestion(index,autoplay,keepFocus)
+}
+function previousQuestion(){
+  if(questionIndex<=0)return;
+  const keepFocus=document.activeElement===$('answer');saveDraft();showQuestion(questionIndex-1,true,keepFocus)
+}
+function grade(reveal=false){
+  const field=$('answer'),entry=currentEntry(),input=PROFILE.normalize(field.value);
+  if(!reveal&&!input){$('feedback').className='feedback';$('feedback').textContent='答えを入力してください。';focusAnswer();return}
+  const correct=!reveal&&input===entry.text;
+  if(entry.firstResult===null){entry.firstResult=correct?'correct':reveal?'revealed':'incorrect';state.attempted++;if(correct)state.correct++}
+  field.value='';entry.draft='';updateScore();
+  if(correct){nextQuestion(true,true);return}
+  const f=$('feedback');f.className='feedback '+(reveal?'':'bad');
+  f.textContent=reveal?'正解： '+entry.text:'不正解';
+  state.graded=reveal;renderMode();focusAnswer()
+}
 function syncFormats(){const allowed=availableFormats(state.types);for(const o of $('category').options)o.disabled=!allowed[o.value];if(!allowed[state.category])state.category='characters';$('category').value=state.category;setLengths()}
 function setLengths(){
   const select=$('length'),category=state.category,phrase=category==='phrases';
@@ -234,7 +270,13 @@ $('length').addEventListener('change',()=>{state.lengthByCategory[state.category
 $('lengthMin').addEventListener('change',()=>changeRange(0,Number($('lengthMin').value)));
 $('lengthMax').addEventListener('change',()=>changeRange(1,Number($('lengthMax').value)));
 $('types').addEventListener('change',e=>{const selected=[...$('types').querySelectorAll('input:checked')].map(x=>x.value);if(!selected.length){e.target.checked=true;$('settingNote').textContent='文字種は1種類以上選択してください';return}state.types=selected;syncFormats();markPending()});
-$('play').addEventListener('click',()=>play(state.question));$('stop').addEventListener('click',stopAudio);$('refStop').addEventListener('click',stopAudio);$('next').addEventListener('click',()=>nextQuestion(true));$('reveal').addEventListener('click',()=>grade(true));$('answerForm').addEventListener('submit',e=>{e.preventDefault();grade()});
+$('play').addEventListener('click',()=>play(state.question));$('stop').addEventListener('click',stopAudio);$('refStop').addEventListener('click',stopAudio);$('next').addEventListener('click',()=>nextQuestion(true));$('previous').addEventListener('click',previousQuestion);$('reveal').addEventListener('click',()=>grade(true));
+// Retain the actual focused input across touch/pointer activation; never disable or replace it.
+for(const id of ['check','previous','next','reveal','play','stop']){
+  for(const event of ['pointerdown','mousedown'])$(id).addEventListener(event,e=>{if(document.activeElement===$('answer')&&e.button===0)e.preventDefault()})
+}
+$('answer').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();if(!e.repeat)grade()}});
+$('answerForm').addEventListener('submit',e=>{e.preventDefault();grade()});
 function updateAudioSettings(){const speed=Number($('speed').value);$('speedValue').textContent=speed+' WPM';$('pitchValue').textContent=$('pitch').value+' Hz';$('timing').textContent='短点 '+Math.round(1200/speed)+' ms・長点 '+Math.round(3600/speed)+' ms'}
 for(const id of ['speed','pitch'])$(id).addEventListener('input',()=>{stopAudio();updateAudioSettings()});
 function renderReference(){const host=$('referenceGrid');host.replaceChildren();for(const [c,code] of Object.entries(PROFILE[state.refGroup])){const b=document.createElement('button');b.className='ref';b.type='button';const ch=document.createElement('b');ch.textContent=c;const s=document.createElement('span');s.textContent=notation(code);b.append(ch,s);b.setAttribute('aria-label',c+' のモールス信号を再生');b.addEventListener('click',()=>play(c));host.append(b)}$('refNote').hidden=state.refGroup!=='symbols';for(const b of $('refGroups').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.group===state.refGroup))}

@@ -168,7 +168,7 @@ function setSessionType(type){try{const session=navigator.audioSession;if(!sessi
 function updateAudioModeNote(){const supported=!!navigator.audioSession;const note=$('audioModeNote');note.textContent=audioMode==='mix'?'他の音声との同時再生を要求します。ロック中は停止する場合があります。':'画面外での再生を優先します。他アプリの音声が停止する場合があります。';if(!supported)note.textContent+=' このブラウザは音声セッション指定に未対応です。';note.classList.toggle('notice',audioMode==='background')}
 $('audioMode').value=audioMode;updateAudioModeNote();setSessionType('ambient');
 $('audioMode').addEventListener('change',()=>{stopAudio();audioMode=$('audioMode').value;saveChoice(AUDIO_MODE_KEY,audioMode);updateAudioModeNote();setSessionType('ambient')});
-let audio=null,master=null,active=null,request=0;
+let audio=null,master=null,active=null,request=0,loopTimer=null;
 let outputPreference={volume:40,muted:false};
 const OUTPUT_KEY='morse-lab-output-level-v1';
 try{const saved=localStorage.getItem(OUTPUT_KEY);if(saved!==null)outputPreference=validateOutputLevel(JSON.parse(saved))}catch{}
@@ -176,13 +176,28 @@ function setStatus(message){$('audioStatus').textContent=state.tab==='practice'?
 function playbackUI(stoppable,message=''){$('stop').disabled=!stoppable;$('refStop').disabled=!stoppable;setStatus(message)}
 function clearMediaSession(){try{const session=navigator.mediaSession;if(!session)return;session.playbackState='none';session.metadata=null;for(const action of ['play','pause','stop'])try{session.setActionHandler(action,null)}catch{}}catch{}}
 function releaseMedia(run){try{run.element.pause();run.element.removeAttribute('src');run.element.load()}catch{}URL.revokeObjectURL(run.url);clearMediaSession();setSessionType('ambient')}
-function stopAudio(){
-  request++;if(active){const a=active;active=null;if(a.kind==='media'){releaseMedia(a)}else{try{a.gain.gain.cancelScheduledValues(audio.currentTime);a.gain.gain.setValueAtTime(0,audio.currentTime);a.osc.stop(audio.currentTime)}catch{}try{a.osc.disconnect();a.gain.disconnect()}catch{}}}playbackUI(false)
+function capturePosition(run=active){
+  if(!run?.entry)return;
+  let position=0;
+  if(run.kind==='media')position=(run.element.currentTime-run.leading)/run.unit;
+  else if(run.kind==='oscillator')position=run.offset+Math.max(0,audio.currentTime-run.start)/run.unit;
+  else position=0;
+  run.entry.position=position>=run.units?0:Math.max(0,position);
 }
-// Generate only the finite question; no silent loop or background keepalive.
-// The canonical timeline and 4 ms/one-eighth-unit edge ramp are shared with oscillator playback.
-function makeMorseWave(plan,unit,pitch,level,rate=24000){
-  const leading=.045,frames=Math.ceil((leading+plan.units*unit+.01)*rate),buffer=new ArrayBuffer(44+frames*2),v=new DataView(buffer);
+function stopAudio(){
+  request++;if(loopTimer!==null){clearTimeout(loopTimer);loopTimer=null}
+  if(active){const a=active;capturePosition(a);active=null;if(a.kind==='media')releaseMedia(a);else if(a.kind==='oscillator'){try{a.gain.gain.cancelScheduledValues(audio.currentTime);a.gain.gain.setValueAtTime(0,audio.currentTime);a.osc.stop(audio.currentTime)}catch{}try{a.osc.disconnect();a.gain.disconnect()}catch{}}if(a.entry)persistSession()}
+  playbackUI(false)
+}
+function finishAudio(run,text){
+  if(active!==run)return;
+  if(run.entry){run.entry.position=0;persistSession()}
+  if(run.kind==='media')releaseMedia(run);else if(run.kind==='oscillator'){run.osc.disconnect();run.gain.disconnect()}
+  active=null;playbackUI(false)
+}
+// Finite WAV for one playback; explicit native loop appends precisely the requested silent interval.
+function makeMorseWave(plan,unit,pitch,level,rate=24000,leading=.045,tail=.01){
+  const frames=Math.ceil((leading+plan.units*unit+tail)*rate),buffer=new ArrayBuffer(44+frames*2),v=new DataView(buffer);
   const str=(offset,value)=>{for(let i=0;i<value.length;i++)v.setUint8(offset+i,value.charCodeAt(i))};
   str(0,'RIFF');v.setUint32(4,36+frames*2,true);str(8,'WAVE');str(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);str(36,'data');v.setUint32(40,frames*2,true);
   const ramp=Math.min(.004,unit/8);
@@ -199,37 +214,47 @@ function updateMediaVolume(run){
   run.element.muted=outputPreference.muted;
   if(!run.adjustable&&run.bakedVolume!==outputPreference.volume)setStatus('音量変更は次回再生から適用');
 }
-async function playMedia(plan,unit,pitch,token){
-  // Suspend the unused oscillator graph before selecting the explicit exclusive media route.
+async function playMedia(plan,unit,pitch,token,text,entry,offset){
   if(audio?.state==='running')void audio.suspend().catch(()=>{});
   setSessionType('playback');
   const element=new Audio();let adjustable=false;
   try{element.volume=.5;adjustable=Math.abs(element.volume-.5)<.01;element.volume=1}catch{}
-  const bakedVolume=adjustable?100:outputPreference.volume;
-  const url=URL.createObjectURL(makeMorseWave(plan,unit,pitch,bakedVolume/100));
-  const run={kind:'media',element,url,adjustable,bakedVolume};active=run;
-  element.src=url;element.preload='auto';updateMediaVolume(run);
-  element.addEventListener('ended',()=>{if(active!==run)return;active=null;releaseMedia(run);playbackUI(false)});
-  element.addEventListener('pause',()=>{if(active===run&&!element.ended){playbackUI(true);try{navigator.mediaSession.playbackState='paused'}catch{}}});
+  const bakedVolume=adjustable?100:outputPreference.volume,loop=prefs.loop,leading=loop?0:.045;
+  const url=URL.createObjectURL(makeMorseWave(plan,unit,pitch,bakedVolume/100,24000,leading,loop?prefs.loopWait/1000:.01));
+  const run={kind:'media',element,url,adjustable,bakedVolume,entry,unit,units:plan.units,leading};active=run;
+  element.src=url;element.preload='auto';element.loop=loop;updateMediaVolume(run);
+  if(offset>0){try{element.currentTime=leading+offset*unit}catch{element.addEventListener('loadedmetadata',()=>{if(active===run)element.currentTime=leading+offset*unit},{once:true})}}
+  element.addEventListener('ended',()=>finishAudio(run,text));
+  element.addEventListener('pause',()=>{if(active===run&&!element.ended){capturePosition(run);if(entry)persistSession();playbackUI(true);try{navigator.mediaSession.playbackState='paused'}catch{}}});
   element.addEventListener('playing',()=>{if(active===run){playbackUI(true);configureMediaSession(run)}});
   element.addEventListener('error',()=>{if(active===run){stopAudio();setStatus('音声を再生できません。再生を押して再試行してください。')}});
   try{await element.play();if(token!==request||active!==run)return;playbackUI(true)}catch(e){if(active===run){stopAudio();setStatus('音声を再生できません。再生を押して再試行してください。')}}
 }
-async function play(text){
+async function play(text,position=0){
   stopAudio();const token=request;
   try{
     const plan=timeline(encode(text));if(!plan.events.length)return;
     const unit=1.2/Number($('speed').value),pitch=Number($('pitch').value);
-    if(audioMode==='background'){await playMedia(plan,unit,pitch,token);return}
+    const entry=state.tab==='practice'&&currentEntry()?.text===text?currentEntry():null;
+    const offset=Number.isFinite(position)&&position>=0&&position<plan.units?position:0;
+    if(entry)entry.position=offset;
+    if(audioMode==='background'){await playMedia(plan,unit,pitch,token,text,entry,offset);return}
     setSessionType('ambient');
     const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)throw Error('未対応');
     if(!audio){audio=new Audio();master=createAudioOutputLevel(audio,outputPreference);master.node.connect(audio.destination);audio.addEventListener('statechange',()=>{if(active?.kind==='oscillator'&&audio.state!=='running')setStatus('音声が中断されました。再生で再試行できます。')})}
     await audio.resume();if(token!==request)return;if(audio.state!=='running')throw Error('音声を開始できません');
     const start=audio.currentTime+.045,osc=audio.createOscillator(),gain=audio.createGain();
     osc.type='sine';osc.frequency.value=pitch;gain.gain.value=0;osc.connect(gain);gain.connect(master.node);
-    const ramp=Math.min(.004,unit/8);for(const e of plan.events){const a=start+e.start*unit,b=a+e.duration*unit;gain.gain.setValueAtTime(0,a);gain.gain.linearRampToValueAtTime(.25,a+ramp);gain.gain.setValueAtTime(.25,b-ramp);gain.gain.linearRampToValueAtTime(0,b)}
-    const end=start+plan.units*unit,run={kind:'oscillator',osc,gain};active=run;osc.start(start);osc.stop(end+.01);playbackUI(true);
-    osc.onended=()=>{if(active!==run)return;active=null;osc.disconnect();gain.disconnect();playbackUI(false)};
+    const ramp=Math.min(.004,unit/8);
+    for(const e of plan.events){if(e.start+e.duration<=offset)continue;const a=start+Math.max(0,e.start-offset)*unit,b=start+(e.start+e.duration-offset)*unit,r=Math.min(ramp,(b-a)/2);if(b<=a)continue;gain.gain.setValueAtTime(0,a);gain.gain.linearRampToValueAtTime(.25,a+r);gain.gain.setValueAtTime(.25,b-r);gain.gain.linearRampToValueAtTime(0,b)}
+    const end=start+(plan.units-offset)*unit,run={kind:'oscillator',osc,gain,entry,unit,units:plan.units,start,offset};active=run;osc.start(start);osc.stop(end+.01);playbackUI(true);
+    osc.onended=()=>{
+      if(active!==run)return;
+      if(!prefs.loop){finishAudio(run,text);return}
+      osc.disconnect();gain.disconnect();if(entry){entry.position=0;persistSession()}
+      const wait={kind:'wait',entry};active=wait;playbackUI(true);
+      loopTimer=setTimeout(()=>{loopTimer=null;if(active===wait&&request===token&&prefs.loop)play(text,0)},Math.max(0,prefs.loopWait-55))
+    };
   }catch(e){if(token===request){stopAudio();setSessionType('ambient');setStatus('音声を再生できません。再生を押して再試行してください。')}}
 }
 function refreshVolume(){
@@ -311,7 +336,7 @@ function grade(reveal=false){
   if(entry.firstResult===null)entry.firstResult=correct?'correct':reveal?'revealed':'incorrect';
   field.value='';entry.draft='';
   if(correct){
-    entry.solved=true;entry.mask=null;showFeedback('good','正解');renderMode();updateScore();persistSession();focusAnswer();
+    entry.solved=true;entry.mask=null;stopAudio();showFeedback('good','正解');renderMode();updateScore();persistSession();focusAnswer();
     if(prefs.advanceDelay===0){nextQuestion(true,true);return}
     advanceEntry=entry;advanceTimer=setTimeout(()=>{if(currentEntry()===entry){$('answer').value='';nextQuestion(true,document.activeElement===field)}},prefs.advanceDelay);return
   }
@@ -356,7 +381,8 @@ for(const [id,min,max] of [['advanceDelay',0,3000],['loopWait',0,10000]])$(id).a
 $('loopEnabled').addEventListener('change',()=>{stopAudio();prefs.loop=$('loopEnabled').checked;$('loopWaitRow').hidden=!prefs.loop;persistSession()});
 function orderedEntries(group){
  const items=Object.entries(PROFILE[group]),pattern=c=>c.replaceAll('.','0').replaceAll('-','1');
- if(state.refSort==='length')items.sort((a,b)=>a[1].length-b[1].length||a[0].localeCompare(b[0]));
+ if(state.refSort==='dictionary')items.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);
+ else if(state.refSort==='length')items.sort((a,b)=>a[1].length-b[1].length||a[0].localeCompare(b[0]));
  else if(state.refSort==='pattern')items.sort((a,b)=>pattern(a[1]).localeCompare(pattern(b[1]))||a[0].localeCompare(b[0]));
  return items
 }
@@ -367,7 +393,7 @@ function renderReference(){
   const h=document.createElement('h3');h.textContent=title;section.append(h);
   const list=document.createElement('div');list.className='ref-list';list.dataset.group=group;
   for(const [c,code] of orderedEntries(group)){const b=document.createElement('button');b.className='ref';b.type='button';const ch=document.createElement('b');ch.textContent=c;const sig=document.createElement('span');sig.textContent=notation(code);b.append(ch,sig);b.setAttribute('aria-label',c+' のモールス信号を再生');b.addEventListener('click',()=>play(c));list.append(b)}
-  section.append(list);host.append(section)
+  section.append(list);if(group==='symbols'){const note=document.createElement('p');note.className='ref-footer';note.textContent='※ ! は慣用の拡張符号';section.append(note)}host.append(section)
  }
  layoutReference()
 }
@@ -380,7 +406,7 @@ $('refSort').addEventListener('change',()=>{state.refSort=$('refSort').value;ren
 window.addEventListener('resize',layoutReference);
 function switchTab(tab){if(tab===state.tab)return;cancelAdvance();saveDraft();stopAudio();state.tab=tab;for(const name of ['practice','reference']){const selected=name===tab;$(name+'Tab').setAttribute('aria-selected',String(selected));$(name+'Tab').tabIndex=selected?0:-1;$(name+'Panel').hidden=!selected}if(tab==='reference')layoutReference();persistSession()}
 for(const tab of ['practice','reference']){$(tab+'Tab').addEventListener('click',()=>switchTab(tab));$(tab+'Tab').addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const next=e.key==='Home'?'practice':e.key==='End'?'reference':tab==='practice'?'reference':'practice';switchTab(next);$(next+'Tab').focus()})}
-$('settingsOpen').addEventListener('click',()=>{$('settingsDialog').showModal()});$('settingsClose').addEventListener('click',()=>$('settingsDialog').close());
+$('settingsOpen').addEventListener('click',()=>{cancelAdvance();$('settingsDialog').showModal()});$('settingsClose').addEventListener('click',()=>$('settingsDialog').close());
 restoreSession();
 for(const e of $('types').querySelectorAll('input'))e.checked=state.types.includes(e.value);
 $('speed').value=String(prefs.speed);$('pitch').value=String(prefs.pitch);$('advanceDelay').value=String(prefs.advanceDelay);$('loopEnabled').checked=prefs.loop;$('loopWait').value=String(prefs.loopWait);$('loopWaitRow').hidden=!prefs.loop;$('refSort').value=state.refSort;

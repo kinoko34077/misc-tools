@@ -91,7 +91,7 @@ try{
  await click('#types input[value=numbers]');
  assert.equal(await ev('document.querySelector("#category").value'),'characters');
  assert(await ev('document.querySelector("#category option[value=phrases]").disabled'));
- 
+
  await sel('category','characters');await sel('length','10');await ev('(()=>{const cs=[...document.querySelectorAll("#types input")];if(!cs[2].checked)cs[2].click();for(let i=0;i<2;i++)if(cs[i].checked)cs[i].click();document.querySelector("#next").click()})()');
  const layouts=[];
  for(const [w,h,m] of [[390,700,true],[375,667,true],[360,640,true],[390,844,true],[1280,720,false],[844,390,true]]){

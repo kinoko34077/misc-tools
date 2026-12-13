@@ -1,0 +1,80 @@
+// Node >=22, Chromium executable; serve docs/morse-lab with HTTP.
+// Run: node tests/morse-lab-browser.mjs http://127.0.0.1:8765/morse-lab/
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {mkdtempSync,rmSync,readFileSync,mkdirSync} from 'node:fs';
+import {homedir} from 'node:os';
+import {join} from 'node:path';
+import net from 'node:net';
+const url=process.argv[2];
+assert(url,'URL required');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const freePort=()=>new Promise((resolve,reject)=>{const s=net.createServer();s.on('error',reject);s.listen(0,'127.0.0.1',()=>{const p=s.address().port;s.close(()=>resolve(p))})});
+const port=await freePort();
+const cache=process.env.CHROMIUM_TEST_PROFILE_ROOT||join(homedir(),'snap/chromium/common');
+mkdirSync(cache,{recursive:true});
+const profile=mkdtempSync(join(cache,'morse-test-'));
+const chrome=spawn(process.env.CHROMIUM||'chromium',['--headless','--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--no-first-run','--no-default-browser-check','--remote-debugging-port='+port,'--user-data-dir='+profile,'about:blank'],{stdio:'ignore'});
+let ws;
+try{
+ let pages;
+ for(let i=0;i<80;i++){try{pages=await (await fetch('http://127.0.0.1:'+port+'/json/list')).json();if(pages.some(p=>p.type==='page'))break}catch{}await sleep(250)}
+ assert(pages?.some(p=>p.type==='page'),'Chromium CDP startup');
+ ws=new WebSocket(pages.find(p=>p.type==='page').webSocketDebuggerUrl);
+ await new Promise((r,j)=>{ws.addEventListener('open',r,{once:true});ws.addEventListener('error',j,{once:true})});
+ let seq=0;const pending=new Map(),errors=[];
+ ws.addEventListener('message',e=>{const m=JSON.parse(e.data);if(m.id){const p=pending.get(m.id);if(p){pending.delete(m.id);m.error?p.reject(Error(m.error.message)):p.resolve(m.result)}}else if(m.method==='Runtime.exceptionThrown')errors.push(m.params.exceptionDetails.text+' '+m.params.exceptionDetails.exception?.description)});
+ const send=(method,params={})=>new Promise((resolve,reject)=>{const id=++seq;pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}))});
+ const ev=async expression=>{const r=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true,userGesture:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value};
+ const click=async selector=>{const {x,y}=await ev('(()=>{const e=document.querySelector('+JSON.stringify(selector)+');e.scrollIntoView({block:"nearest"});const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()');await send('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',clickCount:1});await send('Input.dispatchMouseEvent',{type:'mouseReleased',x,y,button:'left',clickCount:1});};
+ const sel=(id,value)=>ev('(()=>{let e=document.getElementById('+JSON.stringify(id)+');e.value='+JSON.stringify(value)+';e.dispatchEvent(new Event("change",{bubbles:true}))})()');
+ const input=(id,value)=>ev('(()=>{let e=document.getElementById('+JSON.stringify(id)+');e.value='+JSON.stringify(value)+';e.dispatchEvent(new Event("input",{bubbles:true}))})()');
+ const q=()=>ev('document.querySelector("#questionNo").textContent');
+ const answer=()=>ev('document.querySelector("#feedback").textContent.replace(/^.*?[:：]\\s*/,"")');
+ await send('Page.enable');await send('Runtime.enable');
+ await send('Page.addScriptToEvaluateOnNewDocument',{source:'window.__audioProbe={osc:0,gains:[],targets:[]};const ac=AudioContext.prototype;const cg=ac.createGain;ac.createGain=function(){const n=cg.call(this);window.__audioProbe.gains.push(n);return n};const co=ac.createOscillator;ac.createOscillator=function(){window.__audioProbe.osc++;return co.call(this)};const st=AudioParam.prototype.setTargetAtTime;AudioParam.prototype.setTargetAtTime=function(...a){window.__audioProbe.targets.push(a[0]);return st.apply(this,a)};'});
+ const viewport=async (width,height,mobile)=>{await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile,screenWidth:width,screenHeight:height});await sleep(80)};
+ await viewport(390,700,true);await send('Page.navigate',{url});for(let i=0;i<80;i++){if(await ev('document.querySelector("#morse")?.children.length>0').catch(()=>false))break;await sleep(100)}
+ assert(await ev('document.querySelector("#morse").children.length>0'),'initial problem');
+ assert.equal(await ev('document.querySelector("#referencePanel").hidden'),true);
+ await input('answer','DRAFT');const first=await q();
+ await click('#referenceTab');assert.equal(await ev('document.querySelectorAll(".ref").length'),26);
+ await click('[data-group="numbers"]');assert.equal(await ev('document.querySelectorAll(".ref").length'),10);
+ await click('[data-group="symbols"]');assert.equal(await ev('document.querySelectorAll(".ref").length'),14);
+ await click('#practiceTab');assert.equal(await ev('document.querySelector("#answer").value'),'DRAFT');assert.equal(await q(),first);
+ await click('#settingsOpen');assert.equal(await ev('document.querySelector("#settingsDialog").open'),true);await input('pitch','725');await click('#settingsClose');assert.equal(await ev('document.querySelector("#answer").value'),'DRAFT');
+ await sel('category','characters');assert.equal(await ev('document.querySelector("#characterSetting").hidden'),false);assert.equal(await q(),first);
+ // All nonempty sets, fixed length, no unsupported chars, no loss of last checkbox.
+ for(let mask=1;mask<8;mask++){
+  await ev('(()=>{const cs=[...document.querySelectorAll("#types input")];for(let i=0;i<3;i++)if(('+mask+'>>i)&1)if(!cs[i].checked)cs[i].click();for(let i=0;i<3;i++)if(!(('+mask+'>>i)&1))if(cs[i].checked)cs[i].click()})()');
+  await sel('length','10');
+  for(let j=0;j<4;j++){await ev('document.querySelector("#next").click();document.querySelector("#reveal").click()');const a=await answer();assert.equal(a.length,10);for(const ch of a){const bit=/[A-Z]/.test(ch)?1:/[0-9]/.test(ch)?2:4;assert(mask&bit,'type mask '+mask+' '+ch)}}
+ }
+ await ev('(()=>{const cs=[...document.querySelectorAll("#types input")];for(const e of cs)if(e.checked)e.click()})()');
+ assert.equal(await ev('document.querySelectorAll("#types input:checked").length'),1);
+ await sel('length','random');let lengths=new Set();
+ for(let j=0;j<80;j++){await ev('document.querySelector("#next").click();document.querySelector("#reveal").click()');const a=await answer();assert(a.length>=1&&a.length<=10);lengths.add(a.length)}
+ assert(lengths.size>=5,'random length variation');
+ await sel('category','words');await sel('length','random');let wordLengths=new Set();
+ for(let j=0;j<25;j++){await ev('document.querySelector("#next").click();document.querySelector("#reveal").click()');const a=await answer();assert(/^[A-Z]{3,}$/.test(a));wordLengths.add(a.length)}
+ assert(wordLengths.size>=2);
+ await sel('category','phrases');assert(await ev('document.querySelector("#lengthSetting").hidden'));await ev('document.querySelector("#next").click();document.querySelector("#reveal").click()');assert((await answer()).length>0);
+ await sel('category','characters');await sel('length','10');await ev('document.querySelector("#next").click()');
+ const layouts=[];
+ for(const [w,h,m] of [[390,700,true],[375,667,true],[360,640,true],[390,844,true],[1280,720,false],[844,390,true]]){
+  await viewport(w,h,m);const v=await ev('(()=>{const d=document.documentElement;const n=document.querySelector("#next").getBoundingClientRect();return {width:d.scrollWidth,height:d.scrollHeight,viewport:innerHeight,bottom:Math.round(n.bottom),horizontal:d.scrollWidth>innerWidth}})()');layouts.push({w,h,...v});assert(!v.horizontal,'horizontal overflow '+w);if(h>=640)assert(v.bottom<=h,'next offscreen '+JSON.stringify(v))
+ }
+ await viewport(390,700,true);await click('[data-mode="audio"]');await sleep(160);assert(await ev('document.querySelector("#morse").hidden'));assert(await ev('window.__audioProbe.osc>0'),'oscillator started');assert.equal(await ev('document.querySelector("#stop").disabled'),false);
+ const osc=await ev('window.__audioProbe.osc');
+ await click('#volumeToggle');assert.equal(await ev('document.querySelector("#volumePanel").hidden'),false);
+ await input('volume','65');await sleep(80);assert.equal(await ev('window.__audioProbe.targets.at(-1)'),.65);
+ await click('#mute');await sleep(60);assert.equal(await ev('window.__audioProbe.targets.at(-1)'),0);
+ await click('#mute');await sleep(60);assert.equal(await ev('window.__audioProbe.targets.at(-1)'),.65);assert.equal(await ev('window.__audioProbe.osc'),osc);assert.equal(await ev('document.querySelector("#volume").value'),'65');
+ await click('#stop');assert(await ev('document.querySelector("#stop").disabled'));
+ await click('#reveal');assert.equal(await ev('document.querySelector("#morse").hidden'),false);
+ await click('#referenceTab');await click('[data-group="letters"]');await click('.ref');await sleep(120);assert(await ev('window.__audioProbe.osc>'+osc));await click('#refStop');
+ await send('Page.reload');for(let i=0;i<60;i++){if(await ev('document.querySelector("#morse")?.children.length>0').catch(()=>false))break;await sleep(100)}
+ assert.equal(await ev('document.querySelector("#volume").value'),'65');
+ assert.equal(errors.length,0,errors.join('\n'));
+ console.log(JSON.stringify({pass:true,layouts,randomLengths:[...lengths].sort((a,b)=>a-b),wordLengths:[...wordLengths].sort((a,b)=>a-b),checkboxMasks:7,volumePersistence:true,tabDraftPersistence:true,audioOscillatorAndMasterGain:true,errors},null,2));
+}finally{ws?.close();chrome.kill();await sleep(200);try{rmSync(profile,{recursive:true,force:true})}catch{}}

@@ -32,6 +32,7 @@ button,select,input{font:inherit;color:inherit}button,select{min-height:40px;bor
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 #practicePanel{justify-content:flex-start}.practice{flex:0 0 auto;gap:6px}.practice .signal{flex:0 0 auto;min-height:92px;padding:8px}.practice #answer{font-size:18px;line-height:1.3;min-height:44px;scroll-margin-top:12px}.practice #answer::placeholder{font-size:inherit}.practice .feedback{min-height:24px;line-height:1.3}.practice .answer{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:stretch;gap:6px}.practice .answer #check{font-size:14px;white-space:nowrap;padding:4px 10px;min-height:44px}.practice .actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.practice .actions button{min-height:40px;padding:4px 3px;white-space:nowrap;font-size:13px}.practice .actions .next{width:auto;margin:0}.controls{flex:0 0 auto}.field select{font-size:16px}.settings-dialog .mode-select{font-size:16px}
 @media(max-width:560px){.practice{gap:5px}.practice .signal{min-height:78px;padding:6px}.practice #answer{font-size:18px;padding:9px 8px}.practice .answer #check{padding:4px 7px}.practice .actions button{font-size:12px;padding:4px 2px}.controls{gap:5px}.field select{font-size:16px}.types label{min-height:36px}.practice .feedback{min-height:20px}.score .setting-note{min-width:0}.practice .score{line-height:1.15}.practice{padding-top:6px}}
+.range-length{flex:1;gap:6px}.range-length select{min-width:0;flex:1;width:0}.range-length span{flex:none;color:var(--muted)}
 </style>
 </head>
 <body><main>
@@ -51,21 +52,22 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <div class="panel controls" aria-label="出題設定">
 <div class="row"><span id="modeLabel" class="label">出力</span><div class="seg" id="modes" role="group" aria-labelledby="modeLabel"><button type="button" data-mode="text" aria-pressed="true">表記</button><button type="button" data-mode="audio" aria-pressed="false">音声</button><button type="button" data-mode="both" aria-pressed="false">両方</button></div></div>
 <div class="row"><div class="field"><label for="category">形式</label><select id="category"><option value="words">英単語</option><option value="characters">任意文字列</option><option value="phrases">短文・通信文</option></select></div><div class="field" id="lengthSetting"><label for="length">文字数</label><select id="length"></select></div></div>
+<div class="row" id="randomRange" hidden><span class="label">範囲</span><div class="field range-length"><select id="lengthMin" aria-label="最小文字数"></select><span aria-hidden="true">〜</span><select id="lengthMax" aria-label="最大文字数"></select></div></div>
 <div class="row" id="characterSetting"><span class="label" id="typesLabel">文字種</span><div class="types" id="types" role="group" aria-labelledby="typesLabel"><label><input type="checkbox" value="letters" checked>英字</label><label><input type="checkbox" value="numbers">数字</label><label><input type="checkbox" value="symbols">記号</label></div></div>
 <div class="row range-row"><label for="speed">速度</label><input type="range" id="speed" min="5" max="40" step="1" value="12"><output id="speedValue" for="speed">12 WPM</output></div>
 </div>
 </section>
 <section class="reference workspace" id="referencePanel" role="tabpanel" aria-labelledby="referenceTab" hidden>
 <div class="panel"><div class="ref-header"><div class="seg" id="refGroups" role="group" aria-label="符号の種類"><button type="button" data-group="letters" aria-pressed="true">英字</button><button type="button" data-group="numbers" aria-pressed="false">数字</button><button type="button" data-group="symbols" aria-pressed="false">記号</button></div><button type="button" id="refStop" disabled>■ 停止</button></div><div id="referenceGrid" class="reference-grid"></div><p class="ref-footer" id="refNote" hidden>※ ! は慣用の拡張符号です。</p><div class="audio-status" id="refStatus" role="status"></div></div></section>
-<dialog id="settingsDialog" class="settings-dialog" aria-labelledby="settingsTitle"><div class="dialog-head"><h2 id="settingsTitle">設定</h2><button id="settingsClose" type="button">閉じる</button></div><div class="setting"><span id="themeLabel" class="setting-label">外観</span><div class="seg" id="themeModes" role="group" aria-labelledby="themeLabel"><button type="button" data-theme-mode="system" aria-pressed="true">端末設定</button><button type="button" data-theme-mode="light" aria-pressed="false">ライト</button><button type="button" data-theme-mode="dark" aria-pressed="false">ダーク</button></div></div><div class="setting"><label class="setting-label" for="audioMode">音声</label><select class="mode-select" id="audioMode"><option value="mix">他音源と共存</option><option value="background">バックグラウンド優先</option></select><p class="hint" id="audioModeNote" role="status"></p></div><div class="setting"><div class="range-row"><label for="pitch">音高</label><input type="range" id="pitch" min="300" max="1000" step="25" value="600"><output id="pitchValue" for="pitch">600 Hz</output></div></div><details class="technical"><summary>規格・バージョン</summary><p class="hint" id="timing"></p><p class="hint">短点 : 長点 = 1 : 3 ／ 符号内・文字間・単語間 = 1 : 3 : 7</p><p class="hint"><a href="https://www.itu.int/rec/R-REC-M.1677-1-200910-I" target="_blank" rel="noopener noreferrer">ITU-R M.1677-1</a> ・ v0.4.3</p></details></dialog>
+<dialog id="settingsDialog" class="settings-dialog" aria-labelledby="settingsTitle"><div class="dialog-head"><h2 id="settingsTitle">設定</h2><button id="settingsClose" type="button">閉じる</button></div><div class="setting"><span id="themeLabel" class="setting-label">外観</span><div class="seg" id="themeModes" role="group" aria-labelledby="themeLabel"><button type="button" data-theme-mode="system" aria-pressed="true">端末設定</button><button type="button" data-theme-mode="light" aria-pressed="false">ライト</button><button type="button" data-theme-mode="dark" aria-pressed="false">ダーク</button></div></div><div class="setting"><label class="setting-label" for="audioMode">音声</label><select class="mode-select" id="audioMode"><option value="mix">他音源と共存</option><option value="background">バックグラウンド優先</option></select><p class="hint" id="audioModeNote" role="status"></p></div><div class="setting"><div class="range-row"><label for="pitch">音高</label><input type="range" id="pitch" min="300" max="1000" step="25" value="600"><output id="pitchValue" for="pitch">600 Hz</output></div></div><details class="technical"><summary>規格・バージョン</summary><p class="hint" id="timing"></p><p class="hint">短点 : 長点 = 1 : 3 ／ 符号内・文字間・単語間 = 1 : 3 : 7</p><p class="hint"><a href="https://www.itu.int/rec/R-REC-M.1677-1-200910-I" target="_blank" rel="noopener noreferrer">ITU-R M.1677-1</a> ・ v0.5.0</p><p class="hint"><a href="./WORD_BANK_NOTICE.md" target="_blank" rel="noopener noreferrer">英単語データ出典</a></p></details></dialog>
 </main>
 <script type="module">
 import {createAudioOutputLevel,validateOutputLevel} from './vendor/audio-output-level.mjs';
+import {WORDS} from './word-bank.mjs';
 // Data profile: adding Wabun requires a new profile and its input / question data, not a new playback engine.
 const INTERNATIONAL = Object.freeze({id:'international',letters:Object.freeze({A:'.-',B:'-...',C:'-.-.',D:'-..',E:'.',F:'..-.',G:'--.',H:'....',I:'..',J:'.---',K:'-.-',L:'.-..',M:'--',N:'-.',O:'---',P:'.--.',Q:'--.-',R:'.-.',S:'...',T:'-',U:'..-',V:'...-',W:'.--',X:'-..-',Y:'-.--',Z:'--..'}),numbers:Object.freeze({'0':'-----','1':'.----','2':'..---','3':'...--','4':'....-','5':'.....','6':'-....','7':'--...','8':'---..','9':'----.'}),symbols:Object.freeze({'.':'.-.-.-',',':'--..--',':':'---...','?':'..--..',"'":'.----.','-':'-....-','/':'-..-.','(':'-.--.',')':'-.--.-','"':'.-..-.','=':'-...-','+':'.-.-.','@':'.--.-.','!':'-.-.--'}),normalize:t=>t.normalize('NFKC').toUpperCase().replace(/[’‘]/g,"'").replace(/[“”]/g,'"').replace(/\s+/g,' ').trim()});
 const PROFILE=INTERNATIONAL;
 const CODE=Object.freeze({...PROFILE.letters,...PROFILE.numbers,...PROFILE.symbols});
-const WORDS=[...new Set(`ACE ACT ADD AGE AIR ALL AND ANT ANY APE ARM ART ASK ATE BAD BAG BAT BAY BED BEE BIG BIT BOX BOY BUS BUT BUY CAN CAP CAR CAT COW CRY CUP CUT DAY DEN DID DOG DOT DRY DUE EAR EAT EGG END ERA EYE FAN FAR FAT FEW FIG FIN FIT FIX FLY FOG FOX FUN GAP GAS GEM GET GOD GOT GUM GUN GUY HAM HAT HAY HEN HER HEW HID HIM HIP HIT HOT HOW ICE INK JAM JAR JET JOB JOY KEY KID KIT LAB LAP LAW LAY LED LEG LET LID LIE LIP LIT LOG LOT LOW MAD MAP MAT MAY MEN MET MIX MOB MOP MUD MUG NAP NET NEW NOD NOR NOT NOW NUT OAK OAR OAT ODD OFF OIL OLD ONE ORE OUR OUT OWL OWN PAD PAN PAT PAW PAY PEA PEN PET PIE PIG PIN PIT POP POT PUP PUT RAG RAM RAN RAT RAW RAY RED RIB RID RIM RIP ROB ROD ROT ROW RUB RUG RUN SAD SAP SAT SAW SAY SEA SEE SET SEW SHE SHY SIP SIT SIX SKI SKY SLY SOB SON SOW SOY SPA SPY SUN TAB TAG TAN TAP TAR TEA TEN THE TIE TIN TIP TOE TON TOO TOP TOW TOY TRY TUB TWO URN USE VAN VAT VET VOW WAR WAX WAY WEB WET WHO WHY WIG WIN WIT WON WOW YAK YAM YAP YEA YES YET YOU ZAP ZIP ZOO APPLE BREAD BRICK BEACH BRAVE BRAIN BLACK BLUE BOAT BROWN BIRD BOOK BELL BEAR BEAT CABLE CHAIR CHESS CLOUD CLOCK COAST CORAL CREAM CROWN DANCE DREAM DRINK DRIVE EAGLE EARTH EVENT FAITH FIELD FLAME FLASH FLOOR FOCUS FRUIT GHOST GLASS GRACE GRAPE GRASS GREEN GROUP HEART HONEY HORSE HOUSE HUMAN IMAGE JUICE KNIFE LEMON LIGHT LUNCH MAGIC MAPLE METAL MONEY MONTH MOUSE MUSIC NIGHT NORTH NOTES OCEAN OLIVE ORGAN PAINT PAPER PEACH PEARL PIANO PILOT PLACE PLANE PLANT POINT POWER QUEEN QUICK QUIET RADIO RAIN RIVER ROBOT ROUND SCALE SCORE SHAPE SHARK SHEEP SHINE SHORE SHORT SOUND SOUTH SPACE SPEED SPICE STAGE STARS STONE STORM STORY SUGAR SWEET TABLE TIGER TOAST TODAY TOUCH TOWER TRACK TRAIN TRUST UNION VIDEO VOICE WATER WHEAT WHITE WORLD WRITE YOUTH ZEBRA HELLO MORSE SIGNAL LETTER NUMBER SYMBOL MEMORY SUMMER WINTER SPRING AUTUMN SUNSET FOREST FLOWER PLANET GALAXY ORANGE GUITAR RHYTHM MELODY HARMONY STUDIO SILENCE SHADOW MIRROR FRIEND FUTURE GARDEN WINDOW BRIDGE CAMERA ROCKET PUZZLE NATURE STREAM POETRY MOTION ENERGY DESIGN SYSTEM LISTEN SPEAKER BUTTERFLY TECHNOLOGY UNDERSTAND EVERYTHING EVERYWHERE BACKGROUND WATERFALL BLACKBERRY STRAWBERRY MICROPHONE TELEVISION BASKETBALL SKATEBOARD CELEBRATION COMPUTER CREATIVE KNOWLEDGE DISCOVERY ADVENTURE LANGUAGE ELECTRICITY FREQUENCY`.split(/\s+/))];
 const PHRASES=['HELLO WORLD','GOOD MORNING','HOW ARE YOU?','SEE YOU SOON','THANK YOU','GOOD NIGHT','NICE TO MEET YOU','WHERE ARE YOU?','THE SKY IS BLUE','TIME TO GO','KEEP IN TOUCH','I LOVE MUSIC','CQ CQ','TEST 123','FREQ 700','READY?','ROOM 204','CALL ME','SIGNAL OK','73','5+3=8','MEET AT 9','YES, PLEASE.','WAIT A MINUTE','RADIO CHECK','NO PROBLEM','A/B TEST','OPEN THE DOOR','LOOK AT THE SKY','HAVE A NICE DAY'];
 const $=id=>document.getElementById(id);
 function encode(text,profile=PROFILE){const map={...profile.letters,...profile.numbers,...profile.symbols};const normalized=profile.normalize(text);if(!normalized)return [];return normalized.split(' ').map(word=>Array.from(word,c=>{if(!Object.hasOwn(map,c))throw new Error('未対応の文字: '+c);return map[c]}));}
@@ -73,18 +75,35 @@ function timeline(groups){let units=0;const events=[];groups.forEach((word,wi)=>
 const notation=s=>s.replace(/\./g,'・').replace(/-/g,'―');
 function pick(arr){return arr[Math.floor(Math.random()*arr.length)]}
 
-const state={mode:'text',category:'words',lengthByCategory:{words:'3',characters:'random'},types:['letters'],question:'',number:0,correct:0,attempted:0,graded:false,tab:'practice',refGroup:'letters',settingsPending:false};
+const state={mode:'text',category:'words',lengthByCategory:{words:'3',characters:'random'},rangeByCategory:{words:[3,11],characters:[1,10]},types:['letters'],question:'',number:0,correct:0,attempted:0,graded:false,tab:'practice',refGroup:'letters',settingsPending:false};
 const CHAR_LENGTHS=Array.from({length:10},(_,i)=>i+1);
 const WORD_LENGTHS=[...new Set(WORDS.map(w=>w.length))].filter(n=>n>=3).sort((a,b)=>a-b);
 function allowedLengths(category){return category==='words'?WORD_LENGTHS:CHAR_LENGTHS}
+const wordsByLength=new Map(WORD_LENGTHS.map(n=>[n,WORDS.filter(w=>w.length===n)]));
+const usedWords=new Set();
+let lastWord='';
+function drawWord(sizes,previous){
+  const eligible=sizes.flatMap(n=>wordsByLength.get(n)||[]);
+  let remaining=eligible.filter(w=>!usedWords.has(w));
+  if(!remaining.length){for(const w of eligible)usedWords.delete(w);remaining=eligible}
+  // Avoid immediate repetition even at cycle boundaries, then prefer a different initial.
+  const distinct=remaining.filter(w=>w!==lastWord&&w!==previous);
+  if(distinct.length)remaining=distinct;
+  const initials=remaining.filter(w=>w[0]!==lastWord[0]&&w[0]!==previous[0]);
+  if(initials.length)remaining=initials;
+  const length=pick([...new Set(remaining.map(w=>w.length))]);
+  const word=pick(remaining.filter(w=>w.length===length));
+  usedWords.add(word);lastWord=word;return word
+}
 function charPool(types){return types.flatMap(type=>Object.keys(PROFILE[type]))}
 function eligiblePhrases(types){const allowed=new Set(charPool(types));return PHRASES.filter(phrase=>Array.from(phrase).every(c=>c===' '||allowed.has(c)))}
 function availableFormats(types){return {words:types.length===1&&types.includes('letters'),characters:types.length>0,phrases:eligiblePhrases(types).length>0}}
 function generate(category,length,types,previous=''){
   if(category==='phrases'){const candidates=eligiblePhrases(types),pool=candidates.filter(x=>x!==previous);return pick(pool.length?pool:candidates)}
-  const sizes=allowedLengths(category);
-  const n=length==='random'?pick(sizes):Number(length);
-  if(category==='words'){const candidates=WORDS.filter(w=>w.length===n);const alternatives=candidates.filter(w=>w!==previous);return pick(alternatives.length?alternatives:candidates)}
+  const [min,max]=state.rangeByCategory[category];
+  const sizes=length==='random'?allowedLengths(category).filter(n=>n>=min&&n<=max):[Number(length)];
+  if(category==='words')return drawWord(sizes,previous);
+  const n=pick(sizes);
   const pool=charPool(types);
   if(!pool.length)throw Error('文字種を選択してください');
   let result=Array.from({length:n},()=>pick(pool)).join('');
@@ -192,10 +211,28 @@ function markPending(){state.settingsPending=true;$('settingNote').textContent='
 function nextQuestion(autoplay=false){stopAudio();state.question=generate(state.category,state.lengthByCategory[state.category],state.types,state.question);state.number++;state.graded=false;state.settingsPending=false;$('settingNote').textContent='';$('next').classList.remove('primary');$('answer').value='';$('answer').disabled=false;$('check').disabled=false;$('reveal').disabled=false;$('feedback').className='feedback';$('feedback').textContent='';displayMorse(state.question);renderMode();updateScore();if(autoplay&&state.mode!=='text')play(state.question)}
 function grade(reveal=false){if(state.graded)return;const input=PROFILE.normalize($('answer').value);if(!reveal&&!input){$('feedback').textContent='答えを入力してください。';$('answer').focus();return}state.graded=true;$('next').classList.add('primary');state.attempted++;const correct=!reveal&&input===state.question;if(correct)state.correct++;const f=$('feedback');f.className='feedback '+(correct?'good':reveal?'':'bad');f.replaceChildren();const title=document.createElement('strong');title.textContent=correct?'正解！':reveal?'正解：':'不正解。正解：';f.append(title);if(!correct)f.append(document.createTextNode(' '+state.question));$('check').disabled=true;$('reveal').disabled=true;$('answer').disabled=true;renderMode();updateScore()}
 function syncFormats(){const allowed=availableFormats(state.types);for(const o of $('category').options)o.disabled=!allowed[o.value];if(!allowed[state.category])state.category='characters';$('category').value=state.category;setLengths()}
-function setLengths(){const select=$('length');const phrase=state.category==='phrases';$('lengthSetting').hidden=phrase;if(phrase)return;const sizes=allowedLengths(state.category);const val=state.lengthByCategory[state.category];const options=[['random','ランダム'],...sizes.map(n=>[String(n),n+' 文字'])];select.replaceChildren(...options.map(([value,label])=>{const o=document.createElement('option');o.value=value;o.textContent=label;return o}));select.value=val}
+function setLengths(){
+  const select=$('length'),category=state.category,phrase=category==='phrases';
+  $('lengthSetting').hidden=phrase;$('randomRange').hidden=phrase||state.lengthByCategory[category]!=='random';if(phrase)return;
+  const sizes=allowedLengths(category);
+  const sizeOptions=sizes.map(n=>[String(n),n+' 文字']);
+  const fill=(el,options,value)=>{el.replaceChildren(...options.map(([value,label])=>new Option(label,value)));el.value=String(value)};
+  fill(select,[['random','ランダム'],...sizeOptions],state.lengthByCategory[category]);
+  fill($('lengthMin'),sizeOptions,state.rangeByCategory[category][0]);
+  fill($('lengthMax'),sizeOptions,state.rangeByCategory[category][1]);
+}
+function changeRange(index,value){
+  const bounds=state.rangeByCategory[state.category];
+  if(!bounds||!allowedLengths(state.category).includes(value))return;
+  bounds[index]=value;
+  if(bounds[0]>bounds[1])bounds[1-index]=value;
+  $('lengthMin').value=String(bounds[0]);$('lengthMax').value=String(bounds[1]);markPending()
+}
 $('modes').addEventListener('click',e=>{const b=e.target.closest('button[data-mode]');if(!b||b.dataset.mode===state.mode)return;stopAudio();state.mode=b.dataset.mode;renderMode();if(state.mode!=='text'&&!state.graded)play(state.question)});
 $('category').addEventListener('change',()=>{const value=$('category').value;if(availableFormats(state.types)[value])state.category=value;syncFormats();markPending()});
-$('length').addEventListener('change',()=>{state.lengthByCategory[state.category]=$('length').value;markPending()});
+$('length').addEventListener('change',()=>{state.lengthByCategory[state.category]=$('length').value;$('randomRange').hidden=$('length').value!=='random';markPending()});
+$('lengthMin').addEventListener('change',()=>changeRange(0,Number($('lengthMin').value)));
+$('lengthMax').addEventListener('change',()=>changeRange(1,Number($('lengthMax').value)));
 $('types').addEventListener('change',e=>{const selected=[...$('types').querySelectorAll('input:checked')].map(x=>x.value);if(!selected.length){e.target.checked=true;$('settingNote').textContent='文字種は1種類以上選択してください';return}state.types=selected;syncFormats();markPending()});
 $('play').addEventListener('click',()=>play(state.question));$('stop').addEventListener('click',stopAudio);$('refStop').addEventListener('click',stopAudio);$('next').addEventListener('click',()=>nextQuestion(true));$('reveal').addEventListener('click',()=>grade(true));$('answerForm').addEventListener('submit',e=>{e.preventDefault();grade()});
 function updateAudioSettings(){const speed=Number($('speed').value);$('speedValue').textContent=speed+' WPM';$('pitchValue').textContent=$('pitch').value+' Hz';$('timing').textContent='短点 '+Math.round(1200/speed)+' ms・長点 '+Math.round(3600/speed)+' ms'}

@@ -2,6 +2,15 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="light dark">
+<script>
+// iOS focus zoom can persist despite a large input font. Set the author scale
+// cap before layout; Safari itself permits user pinch zoom despite this cap.
+// Embedded WKWebView hosts may enforce it. Other platforms stay unrestricted.
+if(/iPad|iPhone|iPod/i.test(navigator.userAgent)||(/Mac/i.test(navigator.platform)&&navigator.maxTouchPoints>1)){
+  const viewport=document.querySelector('meta[name="viewport"]');
+  viewport.content+=',maximum-scale=1';
+}
+</script>
 <title>Morse Lab — モールス信号練習</title>
 <script>try{const t=localStorage.getItem("morse-lab-theme-v1");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch{}</script>
 <style>
@@ -48,7 +57,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 </section>
 <section class="reference workspace" id="referencePanel" role="tabpanel" aria-labelledby="referenceTab" hidden>
 <div class="panel"><div class="ref-header"><div class="seg" id="refGroups" role="group" aria-label="符号の種類"><button type="button" data-group="letters" aria-pressed="true">英字</button><button type="button" data-group="numbers" aria-pressed="false">数字</button><button type="button" data-group="symbols" aria-pressed="false">記号</button></div><button type="button" id="refStop" disabled>■ 停止</button></div><div id="referenceGrid" class="reference-grid"></div><p class="ref-footer" id="refNote" hidden>※ ! は慣用の拡張符号です。</p><div class="audio-status" id="refStatus" role="status"></div></div></section>
-<dialog id="settingsDialog" class="settings-dialog" aria-labelledby="settingsTitle"><div class="dialog-head"><h2 id="settingsTitle">設定</h2><button id="settingsClose" type="button">閉じる</button></div><div class="setting"><span id="themeLabel" class="setting-label">外観</span><div class="seg" id="themeModes" role="group" aria-labelledby="themeLabel"><button type="button" data-theme-mode="system" aria-pressed="true">端末設定</button><button type="button" data-theme-mode="light" aria-pressed="false">ライト</button><button type="button" data-theme-mode="dark" aria-pressed="false">ダーク</button></div></div><div class="setting"><label class="setting-label" for="audioMode">音声</label><select class="mode-select" id="audioMode"><option value="mix">他音源と共存</option><option value="background">バックグラウンド優先</option></select><p class="hint" id="audioModeNote" role="status"></p></div><div class="setting"><div class="range-row"><label for="pitch">音高</label><input type="range" id="pitch" min="300" max="1000" step="25" value="600"><output id="pitchValue" for="pitch">600 Hz</output></div></div><details class="technical"><summary>規格・バージョン</summary><p class="hint" id="timing"></p><p class="hint">短点 : 長点 = 1 : 3 ／ 符号内・文字間・単語間 = 1 : 3 : 7</p><p class="hint"><a href="https://www.itu.int/rec/R-REC-M.1677-1-200910-I" target="_blank" rel="noopener noreferrer">ITU-R M.1677-1</a> ・ v0.4.2</p></details></dialog>
+<dialog id="settingsDialog" class="settings-dialog" aria-labelledby="settingsTitle"><div class="dialog-head"><h2 id="settingsTitle">設定</h2><button id="settingsClose" type="button">閉じる</button></div><div class="setting"><span id="themeLabel" class="setting-label">外観</span><div class="seg" id="themeModes" role="group" aria-labelledby="themeLabel"><button type="button" data-theme-mode="system" aria-pressed="true">端末設定</button><button type="button" data-theme-mode="light" aria-pressed="false">ライト</button><button type="button" data-theme-mode="dark" aria-pressed="false">ダーク</button></div></div><div class="setting"><label class="setting-label" for="audioMode">音声</label><select class="mode-select" id="audioMode"><option value="mix">他音源と共存</option><option value="background">バックグラウンド優先</option></select><p class="hint" id="audioModeNote" role="status"></p></div><div class="setting"><div class="range-row"><label for="pitch">音高</label><input type="range" id="pitch" min="300" max="1000" step="25" value="600"><output id="pitchValue" for="pitch">600 Hz</output></div></div><details class="technical"><summary>規格・バージョン</summary><p class="hint" id="timing"></p><p class="hint">短点 : 長点 = 1 : 3 ／ 符号内・文字間・単語間 = 1 : 3 : 7</p><p class="hint"><a href="https://www.itu.int/rec/R-REC-M.1677-1-200910-I" target="_blank" rel="noopener noreferrer">ITU-R M.1677-1</a> ・ v0.4.3</p></details></dialog>
 </main>
 <script type="module">
 import {createAudioOutputLevel,validateOutputLevel} from './vendor/audio-output-level.mjs';

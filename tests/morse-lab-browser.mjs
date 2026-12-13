@@ -165,6 +165,31 @@ try{
  assert.equal(await ev('navigator.audioSession.type'),'ambient');
  await click('#settingsOpen');await sel('audioMode','mix');await click('[data-theme-mode="system"]');await click('#settingsClose');
  assert.equal(await ev('navigator.audioSession.type'),'ambient');
+ // Exercise early platform-specific viewport policy in fresh documents.
+ const baseViewport='width=device-width,initial-scale=1,viewport-fit=cover';
+ const appleViewport=baseViewport+',maximum-scale=1';
+ const platforms=[
+  {ua:'Mozilla/5.0 (iPhone; CPU iPhone OS 27_2 like Mac OS X) AppleWebKit/605.1.15 Version/27.2 Mobile/15E148 Safari/604.1',platform:'iPhone',touch:1,expected:appleViewport},
+  {ua:'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/27.2 Safari/605.1.15',platform:'MacIntel',touch:5,expected:appleViewport},
+  {ua:'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/27.2 Safari/605.1.15',platform:'MacIntel',touch:0,expected:baseViewport},
+  {ua:'Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 Chrome/145.0 Mobile Safari/537.36',platform:'Linux armv8l',touch:5,expected:baseViewport}
+ ];
+ for(const p of platforms){
+  await send('Network.setUserAgentOverride',{userAgent:p.ua,platform:p.platform});
+  await send('Emulation.setTouchEmulationEnabled',p.touch?{enabled:true,maxTouchPoints:p.touch}:{enabled:false});
+  await send('Page.reload');
+  for(let i=0;i<60;i++){if(await ev('navigator.userAgent==='+JSON.stringify(p.ua)+' && document.querySelector("#morse")?.children.length>0').catch(()=>false))break;await sleep(100)}
+  const readViewport=()=>ev('document.querySelector("meta[name=viewport]").content');
+  assert.equal(await readViewport(),p.expected,p.platform+' viewport policy');
+  assert.equal(await ev('parseFloat(getComputedStyle(document.querySelector("#answer")).fontSize)'),18);
+  for(let j=0;j<2;j++){
+   await click('#answer');await send('Input.insertText',{text:'X'});
+   assert(await ev('document.activeElement.id==="answer" && document.querySelector("#answer").value.endsWith("X")'));
+   assert.equal(await readViewport(),p.expected);
+   await ev('document.querySelector("#answer").blur()');
+  }
+ }
+ console.log('platform viewport policy and repeated editable focus: 4 cases');
  assert.equal(errors.length,0,errors.join('\n'));
  console.log(JSON.stringify({pass:true,layouts,randomLengths:[...lengths].sort((a,b)=>a-b),wordLengths:[...wordLengths].sort((a,b)=>a-b),checkboxMasks:7,volumePersistence:true,tabDraftPersistence:true,audioOscillatorAndMasterGain:true,errors},null,2));
 }finally{ws?.close();chrome.kill();await sleep(200);try{rmSync(profile,{recursive:true,force:true})}catch{}}

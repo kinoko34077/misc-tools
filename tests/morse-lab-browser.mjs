@@ -37,6 +37,30 @@ try{
  await viewport(390,700,true);await send('Page.navigate',{url});for(let i=0;i<80;i++){if(await ev('document.querySelector("#morse")?.children.length>0').catch(()=>false))break;await sleep(100)}
  assert(await ev('document.querySelector("#morse").children.length>0'),'initial problem');
  assert.equal(await ev('document.querySelector("#referencePanel").hidden'),true);
+ // Directly reachable character controls and compatibility transitions from initial word mode.
+ assert.equal(await ev('document.querySelector("#category").value'),'words');
+ assert(await ev('[...document.querySelectorAll("#types input")].every(e=>e.getBoundingClientRect().height>0)'));
+ assert.equal(await ev('document.querySelector("#types input[value=letters]").checked'),true);
+ await click('#types input[value=numbers]');
+ assert.equal(await ev('document.querySelector("#category").value'),'characters');
+ assert(await ev('document.querySelector("#category option[value=words]").disabled'));
+ await click('#types input[value=numbers]');
+ assert.equal(await ev('document.querySelector("#category option[value=words]").disabled'),false);
+ await sel('category','words');
+ // Mobile keyboard-sized visual area, real tap and text input; no zoom restriction.
+ for(const [w,h] of [[390,360],[360,300],[320,300]]){
+   await viewport(w,h,true);await ev('window.scrollTo(0,0)');await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
+   const g=await ev('(()=>{const r=document.querySelector("#answer").getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2,top:r.top,bottom:r.bottom,font:parseFloat(getComputedStyle(document.querySelector("#answer")).fontSize),checkBottom:document.querySelector("#check").getBoundingClientRect().bottom,signalTop:document.querySelector(".signal").getBoundingClientRect().top,signalBottom:document.querySelector(".signal").getBoundingClientRect().bottom,controlsTop:document.querySelector(".controls").getBoundingClientRect().top,scale:visualViewport.scale}})()');
+   assert(g.font>=18&&g.top>=0&&g.bottom<=175&&g.checkBottom<h&&g.signalBottom<h&&g.controlsTop>g.bottom,JSON.stringify(g));
+   await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:g.x,y:g.y}]});await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await send('Input.insertText',{text:'A'});
+   assert(await ev('document.activeElement.id==="answer" && document.querySelector("#answer").value.endsWith("A")'));
+   assert.equal(await ev('visualViewport.scale'),g.scale);
+   assert(await ev('(()=>{const r=document.querySelector("#answer").getBoundingClientRect();return r.top>=0&&r.bottom<=visualViewport.height})()'));
+   await ev('document.querySelector("#answer").blur();document.querySelector("#answer").value=""');
+ }
+ await send('Emulation.setTouchEmulationEnabled',{enabled:false});await viewport(390,700,true);
+ assert(!/maximum-scale|user-scalable/i.test(await ev('document.querySelector("meta[name=viewport]").content')));
+ console.log('keyboard-sized viewport focus cases: 3');
  await input('answer','DRAFT');const first=await q();
  await click('#referenceTab');assert.equal(await ev('document.querySelectorAll(".ref").length'),26);
  await click('[data-group="numbers"]');assert.equal(await ev('document.querySelectorAll(".ref").length'),10);
@@ -55,18 +79,28 @@ try{
  await sel('length','random');let lengths=new Set();
  for(let j=0;j<80;j++){await ev('document.querySelector("#next").click();document.querySelector("#reveal").click()');const a=await answer();assert(a.length>=1&&a.length<=10);lengths.add(a.length)}
  assert(lengths.size>=5,'random length variation');
+ await ev('(()=>{const cs=[...document.querySelectorAll("#types input")];if(!cs[0].checked)cs[0].click();for(let i=1;i<3;i++)if(cs[i].checked)cs[i].click()})()');
  await sel('category','words');await sel('length','random');let wordLengths=new Set();
  for(let j=0;j<25;j++){await ev('document.querySelector("#next").click();document.querySelector("#reveal").click()');const a=await answer();assert(/^[A-Z]{3,}$/.test(a));wordLengths.add(a.length)}
  assert(wordLengths.size>=2);
- await sel('category','phrases');assert(await ev('document.querySelector("#lengthSetting").hidden'));await ev('document.querySelector("#next").click();document.querySelector("#reveal").click()');assert((await answer()).length>0);
+ await sel('category','phrases');assert(await ev('document.querySelector("#lengthSetting").hidden'));assert.equal(await ev('document.querySelector("#characterSetting").hidden'),false);
+ for(let i=0;i<12;i++){await ev('document.querySelector("#next").click();document.querySelector("#reveal").click()');assert(/^[A-Z ]+$/.test(await answer()),'phrase respects letters-only selection')}
+ await ev('(()=>{const cs=[...document.querySelectorAll("#types input")];if(!cs[1].checked)cs[1].click();if(!cs[2].checked)cs[2].click();if(cs[0].checked)cs[0].click()})()');
+ assert.equal(await ev('document.querySelector("#category").value'),'phrases');
+ for(let i=0;i<5;i++){await ev('document.querySelector("#next").click();document.querySelector("#reveal").click()');assert(!/[A-Z]/.test(await answer()),'phrase respects digits/symbols selection')}
+ await click('#types input[value=numbers]');
+ assert.equal(await ev('document.querySelector("#category").value'),'characters');
+ assert(await ev('document.querySelector("#category option[value=phrases]").disabled'));
+
  await sel('category','characters');await sel('length','10');await ev('(()=>{const cs=[...document.querySelectorAll("#types input")];if(!cs[2].checked)cs[2].click();for(let i=0;i<2;i++)if(cs[i].checked)cs[i].click();document.querySelector("#next").click()})()');
  const layouts=[];
  for(const [w,h,m] of [[390,700,true],[375,667,true],[360,640,true],[390,844,true],[1280,720,false],[844,390,true]]){
-  await viewport(w,h,m);const v=await ev('(()=>{const d=document.documentElement;const n=document.querySelector("#next").getBoundingClientRect();const feedback=document.querySelector("#feedback").getBoundingClientRect();return {width:d.scrollWidth,height:d.scrollHeight,viewport:innerHeight,bottom:Math.round(Math.max(n.bottom,feedback.bottom)),horizontal:d.scrollWidth>innerWidth}})()');layouts.push({w,h,...v});assert(!v.horizontal,'horizontal overflow '+w);if(h>=640)assert(v.bottom<=h,'next offscreen '+JSON.stringify(v))
+  await viewport(w,h,m);const v=await ev('(()=>{const d=document.documentElement;const n=document.querySelector("#next").getBoundingClientRect();const feedback=document.querySelector("#feedback").getBoundingClientRect();return {width:d.scrollWidth,height:d.scrollHeight,viewport:innerHeight,bottom:Math.round(Math.max(n.bottom,feedback.bottom,document.querySelector(".controls").getBoundingClientRect().bottom)),horizontal:d.scrollWidth>innerWidth}})()');layouts.push({w,h,...v});assert(!v.horizontal,'horizontal overflow '+w);if(h>=640)assert(v.bottom<=h,'practice controls offscreen '+JSON.stringify(v))
  }
  // Exhaustively exercise every existing phrase with deterministic selection.
  const phraseSource=await (await fetch(url)).text();
  const phrases=JSON.parse(phraseSource.match(/const PHRASES=(\[.*?\]);/)[1].replaceAll("'",'"'));
+ await ev('(()=>{for(const e of document.querySelectorAll("#types input"))if(!e.checked)e.click()})()');
  await sel('category','phrases');
  let prior='';
  // First consume a known phrase so filtering is deterministic.

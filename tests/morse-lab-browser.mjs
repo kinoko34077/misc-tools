@@ -32,7 +32,7 @@ try{
  const q=()=>ev('document.querySelector("#questionNo").textContent');
  const answer=()=>ev('document.querySelector("#feedback").textContent.replace(/^.*?[:：]\\s*/,"")');
  await send('Page.enable');await send('Runtime.enable');
- await send('Page.addScriptToEvaluateOnNewDocument',{source:'window.__audioProbe={osc:0,gains:[],targets:[]};const ac=AudioContext.prototype;const cg=ac.createGain;ac.createGain=function(){const n=cg.call(this);window.__audioProbe.gains.push(n);return n};const co=ac.createOscillator;ac.createOscillator=function(){window.__audioProbe.osc++;return co.call(this)};const st=AudioParam.prototype.setTargetAtTime;AudioParam.prototype.setTargetAtTime=function(...a){window.__audioProbe.targets.push(a[0]);return st.apply(this,a)};'});
+ await send('Page.addScriptToEvaluateOnNewDocument',{source:'window.__audioProbe={osc:0,gains:[],targets:[]};window.__sessionTypes=[];Object.defineProperty(navigator,"audioSession",{configurable:true,value:{get type(){return window.__sessionTypes.at(-1)||"auto"},set type(v){window.__sessionTypes.push(v)}}});const ac=AudioContext.prototype;const cg=ac.createGain;ac.createGain=function(){const n=cg.call(this);window.__audioProbe.gains.push(n);return n};const co=ac.createOscillator;ac.createOscillator=function(){window.__audioProbe.osc++;return co.call(this)};const st=AudioParam.prototype.setTargetAtTime;AudioParam.prototype.setTargetAtTime=function(...a){window.__audioProbe.targets.push(a[0]);return st.apply(this,a)};'});
  const viewport=async (width,height,mobile)=>{await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile,screenWidth:width,screenHeight:height});await sleep(80)};
  await viewport(390,700,true);await send('Page.navigate',{url});for(let i=0;i<80;i++){if(await ev('document.querySelector("#morse")?.children.length>0').catch(()=>false))break;await sleep(100)}
  assert(await ev('document.querySelector("#morse").children.length>0'),'initial problem');
@@ -75,6 +75,23 @@ try{
  await click('#referenceTab');await click('[data-group="letters"]');await click('.ref');await sleep(120);assert(await ev('window.__audioProbe.osc>'+osc));await click('#refStop');
  await send('Page.reload');for(let i=0;i<60;i++){if(await ev('document.querySelector("#morse")?.children.length>0').catch(()=>false))break;await sleep(100)}
  assert.equal(await ev('document.querySelector("#volume").value'),'65');
+ assert.equal(await ev('navigator.audioSession.type'),'ambient');
+ await click('#settingsOpen');
+ await click('[data-theme-mode="dark"]');assert.equal(await ev('document.documentElement.dataset.theme'),'dark');assert.equal(await ev('getComputedStyle(document.documentElement).colorScheme'),'dark');
+ await click('[data-theme-mode="light"]');assert.equal(await ev('getComputedStyle(document.documentElement).colorScheme'),'light');
+ await click('[data-theme-mode="system"]');assert.equal(await ev('document.documentElement.dataset.theme||""'),'');
+ await click('[data-theme-mode="dark"]');
+ await sel('audioMode','background');assert.equal(await ev('navigator.audioSession.type'),'ambient','exclusive session only on actual play');
+ await click('#settingsClose');await click('#play');await sleep(350);
+ assert.equal(await ev('navigator.audioSession.type'),'playback');
+ assert.equal(await ev('document.querySelector("#stop").disabled'),false);
+ await click('#stop');assert.equal(await ev('navigator.audioSession.type'),'ambient');assert(await ev('document.querySelector("#stop").disabled'));
+ await send('Page.reload');for(let i=0;i<60;i++){if(await ev('document.querySelector("#morse")?.children.length>0').catch(()=>false))break;await sleep(100)}
+ assert.equal(await ev('document.documentElement.dataset.theme'),'dark');
+ assert.equal(await ev('document.querySelector("#audioMode").value'),'background');
+ assert.equal(await ev('navigator.audioSession.type'),'ambient');
+ await click('#settingsOpen');await sel('audioMode','mix');await click('[data-theme-mode="system"]');await click('#settingsClose');
+ assert.equal(await ev('navigator.audioSession.type'),'ambient');
  assert.equal(errors.length,0,errors.join('\n'));
  console.log(JSON.stringify({pass:true,layouts,randomLengths:[...lengths].sort((a,b)=>a-b),wordLengths:[...wordLengths].sort((a,b)=>a-b),checkboxMasks:7,volumePersistence:true,tabDraftPersistence:true,audioOscillatorAndMasterGain:true,errors},null,2));
 }finally{ws?.close();chrome.kill();await sleep(200);try{rmSync(profile,{recursive:true,force:true})}catch{}}

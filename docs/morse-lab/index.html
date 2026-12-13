@@ -244,7 +244,7 @@ function grade(reveal=false){
   if(correct){nextQuestion(true,true);return}
   const f=$('feedback');f.className='feedback '+(reveal?'':'bad');
   f.textContent=reveal?'正解： '+entry.text:'不正解';
-  state.graded=reveal;renderMode();focusAnswer()
+  state.graded=reveal;renderMode();if(!reveal)focusAnswer()
 }
 function syncFormats(){const allowed=availableFormats(state.types);for(const o of $('category').options)o.disabled=!allowed[o.value];if(!allowed[state.category])state.category='characters';$('category').value=state.category;setLengths()}
 function setLengths(){

@@ -95,6 +95,23 @@ try{
  await click('#stop');assert(await ev('document.querySelector("#stop").disabled'));assert.equal(await ev('document.querySelector("#audioStatus").textContent'),'');
  await click('#reveal');assert.equal(await ev('document.querySelector("#morse").hidden'),false);
  await click('#referenceTab');await click('[data-group="letters"]');await click('.ref');await sleep(120);assert(await ev('window.__audioProbe.osc>'+osc));await click('#refStop');
+ assert.equal(await ev('document.querySelector("#refStatus").textContent'),'');
+ let refCases=0;
+ for(const [w,h,m] of [[320,568,true],[360,640,true],[390,700,true],[1280,720,false]]){
+  await viewport(w,h,m);
+  for(const group of ['letters','numbers','symbols']){
+   await click('[data-group="'+group+'"]');
+   const geo=await ev('(()=>{const refs=[...document.querySelectorAll(".ref")];return {count:refs.length,inside:refs.every(e=>{const r=e.getBoundingClientRect(),a=e.firstElementChild.getBoundingClientRect(),b=e.lastElementChild.getBoundingClientRect();return a.left>=r.left&&a.right<=b.left&&b.right<=r.right}),horizontal:document.documentElement.scrollWidth>innerWidth}})()');
+   assert.equal(geo.count,{letters:26,numbers:10,symbols:14}[group]);assert(geo.inside&&!geo.horizontal,JSON.stringify({w,group,geo}));refCases++;
+  }
+ }
+ await viewport(390,700,true);await click('[data-group="letters"]');await input('speed','40');await click('.ref');await sleep(850);
+ assert(await ev('document.querySelector("#refStop").disabled'),'natural completion disables stop');
+ assert.equal(await ev('document.querySelector("#refStatus").textContent'),'');
+ assert.equal(await ev('document.querySelector("#refStatus").getClientRects().length'),0);
+ await click('#practiceTab');
+ assert.equal(await ev('document.querySelectorAll("#signalHint,#accuracy,#wave").length'),0);
+ console.log('reference layout cases:',refCases);
  await send('Page.reload');for(let i=0;i<60;i++){if(await ev('document.querySelector("#morse")?.children.length>0').catch(()=>false))break;await sleep(100)}
  assert.equal(await ev('document.querySelector("#volume").value'),'65');
  assert.equal(await ev('navigator.audioSession.type'),'ambient');
@@ -107,7 +124,7 @@ try{
  await click('#settingsClose');await click('#play');await sleep(350);
  assert.equal(await ev('navigator.audioSession.type'),'playback');assert(await ev('window.__mediaProbe instanceof HTMLAudioElement && window.__mediaProbe.currentTime>0 && Number.isFinite(window.__mediaProbe.duration) && window.__mediaProbe.duration>0 && window.__mediaProbe.src.startsWith("blob:")'),'actual finite media playback');
  assert.equal(await ev('document.querySelector("#stop").disabled'),false);
- await click('#stop');assert.equal(await ev('window.__mediaProbe.paused'),true);assert.equal(await ev('navigator.audioSession.type'),'ambient');assert(await ev('document.querySelector("#stop").disabled'));
+ await click('#stop');assert.equal(await ev('window.__mediaProbe.paused'),true);assert.equal(await ev('navigator.audioSession.type'),'ambient');await ev('window.__originalMediaPlay=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){return Promise.reject(new Error("test rejection"))}');await click('#play');await sleep(100);assert(await ev('document.querySelector("#audioStatus").textContent.includes("再生できません")'));assert(await ev('document.querySelector("#stop").disabled'));assert.equal(await ev('navigator.audioSession.type'),'ambient');await ev('HTMLMediaElement.prototype.play=window.__originalMediaPlay');assert(await ev('document.querySelector("#stop").disabled'));
  await send('Page.reload');for(let i=0;i<60;i++){if(await ev('document.querySelector("#morse")?.children.length>0').catch(()=>false))break;await sleep(100)}
  assert.equal(await ev('document.documentElement.dataset.theme'),'dark');
  assert.equal(await ev('document.querySelector("#audioMode").value'),'background');

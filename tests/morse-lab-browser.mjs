@@ -59,10 +59,10 @@ try{
  for(let j=0;j<25;j++){await ev('document.querySelector("#next").click();document.querySelector("#reveal").click()');const a=await answer();assert(/^[A-Z]{3,}$/.test(a));wordLengths.add(a.length)}
  assert(wordLengths.size>=2);
  await sel('category','phrases');assert(await ev('document.querySelector("#lengthSetting").hidden'));await ev('document.querySelector("#next").click();document.querySelector("#reveal").click()');assert((await answer()).length>0);
- await sel('category','characters');await sel('length','10');await ev('document.querySelector("#next").click()');
+ await sel('category','characters');await sel('length','10');await ev('(()=>{const cs=[...document.querySelectorAll("#types input")];if(!cs[2].checked)cs[2].click();for(let i=0;i<2;i++)if(cs[i].checked)cs[i].click();document.querySelector("#next").click()})()');
  const layouts=[];
  for(const [w,h,m] of [[390,700,true],[375,667,true],[360,640,true],[390,844,true],[1280,720,false],[844,390,true]]){
-  await viewport(w,h,m);const v=await ev('(()=>{const d=document.documentElement;const n=document.querySelector("#next").getBoundingClientRect();return {width:d.scrollWidth,height:d.scrollHeight,viewport:innerHeight,bottom:Math.round(n.bottom),horizontal:d.scrollWidth>innerWidth}})()');layouts.push({w,h,...v});assert(!v.horizontal,'horizontal overflow '+w);if(h>=640)assert(v.bottom<=h,'next offscreen '+JSON.stringify(v))
+  await viewport(w,h,m);const v=await ev('(()=>{const d=document.documentElement;const n=document.querySelector("#next").getBoundingClientRect();const feedback=document.querySelector("#feedback").getBoundingClientRect();return {width:d.scrollWidth,height:d.scrollHeight,viewport:innerHeight,bottom:Math.round(Math.max(n.bottom,feedback.bottom)),horizontal:d.scrollWidth>innerWidth}})()');layouts.push({w,h,...v});assert(!v.horizontal,'horizontal overflow '+w);if(h>=640)assert(v.bottom<=h,'next offscreen '+JSON.stringify(v))
  }
  await viewport(390,700,true);await click('[data-mode="audio"]');await sleep(160);assert(await ev('document.querySelector("#morse").hidden'));assert(await ev('window.__audioProbe.osc>0'),'oscillator started');assert.equal(await ev('document.querySelector("#stop").disabled'),false);
  const osc=await ev('window.__audioProbe.osc');

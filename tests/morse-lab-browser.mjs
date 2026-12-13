@@ -32,7 +32,7 @@ try{
  const q=()=>ev('document.querySelector("#questionNo").textContent');
  const answer=()=>ev('document.querySelector("#feedback").textContent.replace(/^.*?[:：]\\s*/,"")');
  await send('Page.enable');await send('Runtime.enable');
- await send('Page.addScriptToEvaluateOnNewDocument',{source:'window.__audioProbe={osc:0,gains:[],targets:[]};const mp=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){window.__mediaProbe=this;return mp.call(this)};window.__sessionTypes=[];Object.defineProperty(navigator,"audioSession",{configurable:true,value:{get type(){return window.__sessionTypes.at(-1)||"auto"},set type(v){window.__sessionTypes.push(v)}}});const ac=AudioContext.prototype;const cg=ac.createGain;ac.createGain=function(){const n=cg.call(this);window.__audioProbe.gains.push(n);return n};const co=ac.createOscillator;ac.createOscillator=function(){window.__audioProbe.osc++;return co.call(this)};const st=AudioParam.prototype.setTargetAtTime;AudioParam.prototype.setTargetAtTime=function(...a){window.__audioProbe.targets.push(a[0]);return st.apply(this,a)};'});
+ await send('Page.addScriptToEvaluateOnNewDocument',{source:'window.__originalRandom=Math.random;window.__audioProbe={osc:0,gains:[],targets:[]};const mp=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){window.__mediaProbe=this;return mp.call(this)};window.__sessionTypes=[];Object.defineProperty(navigator,"audioSession",{configurable:true,value:{get type(){return window.__sessionTypes.at(-1)||"auto"},set type(v){window.__sessionTypes.push(v)}}});const ac=AudioContext.prototype;const cg=ac.createGain;ac.createGain=function(){const n=cg.call(this);window.__audioProbe.gains.push(n);return n};const co=ac.createOscillator;ac.createOscillator=function(){window.__audioProbe.osc++;return co.call(this)};const st=AudioParam.prototype.setTargetAtTime;AudioParam.prototype.setTargetAtTime=function(...a){window.__audioProbe.targets.push(a[0]);return st.apply(this,a)};'});
  const viewport=async (width,height,mobile)=>{await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile,screenWidth:width,screenHeight:height});await sleep(80)};
  await viewport(390,700,true);await send('Page.navigate',{url});for(let i=0;i<80;i++){if(await ev('document.querySelector("#morse")?.children.length>0').catch(()=>false))break;await sleep(100)}
  assert(await ev('document.querySelector("#morse").children.length>0'),'initial problem');
@@ -64,13 +64,35 @@ try{
  for(const [w,h,m] of [[390,700,true],[375,667,true],[360,640,true],[390,844,true],[1280,720,false],[844,390,true]]){
   await viewport(w,h,m);const v=await ev('(()=>{const d=document.documentElement;const n=document.querySelector("#next").getBoundingClientRect();const feedback=document.querySelector("#feedback").getBoundingClientRect();return {width:d.scrollWidth,height:d.scrollHeight,viewport:innerHeight,bottom:Math.round(Math.max(n.bottom,feedback.bottom)),horizontal:d.scrollWidth>innerWidth}})()');layouts.push({w,h,...v});assert(!v.horizontal,'horizontal overflow '+w);if(h>=640)assert(v.bottom<=h,'next offscreen '+JSON.stringify(v))
  }
- await viewport(390,700,true);await click('[data-mode="audio"]');await sleep(160);assert(await ev('document.querySelector("#morse").hidden'));assert(await ev('window.__audioProbe.osc>0'),'oscillator started');assert.equal(await ev('document.querySelector("#stop").disabled'),false);
+ // Exhaustively exercise every existing phrase with deterministic selection.
+ const phraseSource=await (await fetch(url)).text();
+ const phrases=JSON.parse(phraseSource.match(/const PHRASES=(\[.*?\]);/)[1].replaceAll("'",'"'));
+ await sel('category','phrases');
+ let prior='';
+ // First consume a known phrase so filtering is deterministic.
+ await ev('Math.random=()=>0;document.querySelector("#next").click();document.querySelector("#reveal").click()');prior=await answer();
+ let phraseCases=0;
+ for(const phrase of phrases){
+   if(phrase===prior){await ev('Math.random=()=>0;document.querySelector("#next").click();document.querySelector("#reveal").click()');prior=await answer()}
+   const choices=phrases.filter(x=>x!==prior),i=choices.indexOf(phrase);assert(i>=0);
+   await ev('Math.random=()=>'+((i+.5)/choices.length)+';document.querySelector("#next").click();document.querySelector("#reveal").click()');
+   assert.equal(await answer(),phrase);prior=phrase;
+   for(const [w,h,m] of [[320,568,true],[360,640,true],[390,700,true],[844,390,true],[1280,720,false]]){
+     await viewport(w,h,m);
+     const geo=await ev('(()=>{const host=document.querySelector("#morse"),signal=document.querySelector(".signal").getBoundingClientRect(),actions=document.querySelector(".actions").getBoundingClientRect(),tokens=[...host.querySelectorAll(".morse-token")],bounds=tokens.map(x=>x.getBoundingClientRect()),seps=[...host.querySelectorAll(".word-sep")];return {count:tokens.length,seps:seps.length,attached:seps.every(x=>x.nextElementSibling?.classList.contains("symbol-group")&&Math.abs(x.getBoundingClientRect().top-x.nextElementSibling.getBoundingClientRect().top)<10),inside:bounds.every(r=>r.left>=signal.left&&r.right<=signal.right&&r.top>=signal.top&&r.bottom<=signal.bottom),overlap:signal.bottom>actions.top,horizontal:document.documentElement.scrollWidth>innerWidth}})()');
+     assert.equal(geo.count,phrase.replaceAll(' ','').length);assert.equal(geo.seps,phrase.split(' ').length-1);assert(geo.attached&&geo.inside&&!geo.overlap&&!geo.horizontal,JSON.stringify({phrase,w,h,geo}));phraseCases++;
+   }
+ }
+ await ev('Math.random=window.__originalRandom||Math.random');
+ await sel('category','characters');await sel('length','10');await ev('document.querySelector("#next").click()');
+ console.log('phrase layout cases:',phraseCases);
+ await viewport(390,700,true);await click('[data-mode="audio"]');await sleep(160);assert(await ev('document.querySelector("#morse").hidden'));assert(await ev('window.__audioProbe.osc>0'),'oscillator started');assert.equal(await ev('document.querySelector("#stop").disabled'),false);assert.equal(await ev('document.querySelector("#audioStatus").textContent'),'');
  const osc=await ev('window.__audioProbe.osc');
  await click('#volumeToggle');assert.equal(await ev('document.querySelector("#volumePanel").hidden'),false);
  await input('volume','65');await sleep(80);assert.equal(await ev('window.__audioProbe.targets.at(-1)'),.65);
  await click('#mute');await sleep(60);assert.equal(await ev('window.__audioProbe.targets.at(-1)'),0);
  await click('#mute');await sleep(60);assert.equal(await ev('window.__audioProbe.targets.at(-1)'),.65);assert.equal(await ev('window.__audioProbe.osc'),osc);assert.equal(await ev('document.querySelector("#volume").value'),'65');
- await click('#stop');assert(await ev('document.querySelector("#stop").disabled'));
+ await click('#stop');assert(await ev('document.querySelector("#stop").disabled'));assert.equal(await ev('document.querySelector("#audioStatus").textContent'),'');
  await click('#reveal');assert.equal(await ev('document.querySelector("#morse").hidden'),false);
  await click('#referenceTab');await click('[data-group="letters"]');await click('.ref');await sleep(120);assert(await ev('window.__audioProbe.osc>'+osc));await click('#refStop');
  await send('Page.reload');for(let i=0;i<60;i++){if(await ev('document.querySelector("#morse")?.children.length>0').catch(()=>false))break;await sleep(100)}

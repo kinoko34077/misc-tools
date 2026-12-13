@@ -3,9 +3,11 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="light dark">
 <title>Morse Lab — モールス信号練習</title>
+<script>try{const t=localStorage.getItem("morse-lab-theme-v1");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch{}</script>
 <style>
-:root{color-scheme:light dark;--bg:#f5f7f7;--surface:#fff;--text:#202b30;--muted:#52656b;--line:#d4dfe0;--accent:#086c68;--on:#fff;--soft:#e6f3f0;--bad:#a83232;--good:#146c47}
-@media(prefers-color-scheme:dark){:root{--bg:#111819;--surface:#1b2527;--text:#e4eeee;--muted:#a3b8bb;--line:#35474a;--accent:#8bddd0;--on:#102b29;--soft:#203b39;--bad:#ffa2a2;--good:#9ae4b5}}
+:root{color-scheme:light;--bg:#f7f2ea;--surface:#fffaf3;--text:#302238;--muted:#68566c;--line:#ded0cf;--accent:#613bb4;--on:#fff;--soft:#eee6fa;--bad:#a12a40;--good:#226742;--signal:#ede3f6;--signal-text:#3b235f;--warm:#a54828;--header-line:#c9b8d9}
+:root[data-theme=dark]{color-scheme:dark;--bg:#18141f;--surface:#241d2c;--text:#f3eaf8;--muted:#c0aec9;--line:#493a53;--accent:#c5adff;--on:#211337;--soft:#382747;--bad:#ffadb9;--good:#9de3ad;--signal:#30213f;--signal-text:#e2d1ff;--warm:#ffae81;--header-line:#57426e}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#18141f;--surface:#241d2c;--text:#f3eaf8;--muted:#c0aec9;--line:#493a53;--accent:#c5adff;--on:#211337;--soft:#382747;--bad:#ffadb9;--good:#9de3ad;--signal:#30213f;--signal-text:#e2d1ff;--warm:#ffae81;--header-line:#57426e}}
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font:15px/1.35 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}body{min-height:100dvh}main{width:min(100%,820px);margin:auto;min-height:100dvh;display:flex;flex-direction:column;gap:8px;padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
 header{display:flex;justify-content:space-between;align-items:center;min-height:40px;gap:8px}h1{font-size:23px;letter-spacing:-.05em;margin:0;white-space:nowrap}h1 span{color:var(--accent)}.tag{font-size:11px;color:var(--muted);margin-left:9px}.header-right{display:flex;gap:6px;align-items:center;flex-shrink:0}.icon-button{display:grid;place-items:center;width:36px;min-width:36px;height:36px;min-height:36px;padding:0;border:0;background:transparent;border-radius:6px}.icon-button:hover{color:var(--accent)}.icon-button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}.volume-off,[data-muted=true] .volume-waves{display:none}[data-muted=true] .volume-off{display:block}.volume-shell{position:relative;z-index:4}.volume-panel{position:absolute;right:0;top:100%;display:flex;align-items:center;gap:6px;width:178px;padding:4px 0;background:var(--bg)}.volume-panel input{width:116px;min-width:0;min-height:32px;margin:0}.volume-panel button{min-height:32px;padding:3px 4px;background:transparent;border:0;font-size:12px}.volume-panel button[aria-pressed=true]{color:var(--accent);font-weight:750}.volume-panel output{font-size:11px;position:absolute;top:100%;right:48px;background:var(--bg);padding:2px}
 button,select,input{font:inherit;color:inherit}button,select{min-height:40px;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 10px;cursor:pointer}button:hover:not(:disabled){border-color:var(--accent)}button:disabled{opacity:.45;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}button.primary{background:var(--accent);color:var(--on);border-color:var(--accent);font-weight:700}button[aria-pressed=true]{background:var(--soft);color:var(--accent);border-color:var(--accent);font-weight:700}.tabs{display:flex;border-bottom:1px solid var(--line);gap:16px;flex-shrink:0}.tabs button{flex:1;background:none;border:0;border-radius:0;border-bottom:3px solid transparent;min-height:39px;color:var(--muted);font-weight:650}.tabs button[aria-selected=true]{border-bottom-color:var(--accent);color:var(--accent)}
@@ -14,6 +16,7 @@ button,select,input{font:inherit;color:inherit}button,select{min-height:40px;bor
 @media(max-width:350px){.tag{display:none}.row>.label,.row>label:first-child{min-width:45px}.ref span{font-size:11px}.field select{font-size:13px}}
 @media(max-height:650px) and (max-width:560px){.signal{min-height:86px}.practice{gap:5px}.audio-status{min-height:14px}.feedback{min-height:24px}.panel{padding:8px}.types label{min-height:34px}.range-row input{min-height:26px}}
 .morse.dense{font-size:clamp(15px,3.8vw,21px);gap:4px 8px}.morse.dense .word{gap:1px 6px}.signal-footer{display:flex;align-items:center;justify-content:center;gap:5px 8px;flex-wrap:wrap;min-height:16px}.signal-footer .audio-status{min-height:0;line-height:1.25}.signal-footer .audio-status:empty{display:none}.score .setting-note{flex:1;min-height:0;text-align:center;line-height:1.2}.answer-row .next{width:auto;min-height:40px;margin:0;font-size:14px;flex:1}.feedback{min-height:24px}.answer-row button{white-space:nowrap;padding:6px 4px}@media(max-width:560px){.morse.dense{font-size:clamp(15px,3.8vw,18px)}.answer-row button,.answer-row .next{font-size:13px}.signal{padding:8px}.score .setting-note{font-size:10px}.practice{gap:6px}}@media(max-width:350px){.answer-row button,.answer-row .next{font-size:12px}}
+.signal{background:var(--signal);color:var(--signal-text);border-color:var(--header-line);position:relative}.signal .hint,.signal .audio-status{color:var(--signal-text)}.signal .wave i{background:var(--warm)}h1{letter-spacing:-.045em;font-weight:800}h1 span{color:var(--accent)}.tag{color:var(--warm)}.tabs{border-color:var(--header-line)}.panel{border-radius:10px}.practice .score{font-weight:600}.signal .morse{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:-.035em}.settings-dialog .setting-label{display:block;font-size:13px;font-weight:700;margin-bottom:6px}.settings-dialog .seg{width:100%}.settings-dialog .setting+.setting{border-top:1px solid var(--line);padding-top:12px}.settings-dialog .mode-select{width:100%;min-height:42px}.settings-dialog .setting p{margin-top:6px}.settings-dialog .setting .seg button{min-height:40px}.settings-dialog .notice{color:var(--warm)}
 </style>
 </head>
 <body><main>
@@ -38,7 +41,7 @@ button,select,input{font:inherit;color:inherit}button,select{min-height:40px;bor
 </section></section>
 <section class="reference workspace" id="referencePanel" role="tabpanel" aria-labelledby="referenceTab" hidden>
 <div class="panel"><div class="ref-header"><h2>モールス符号表</h2><button type="button" id="refStop" disabled>■ 停止</button></div><div class="seg" id="refGroups" role="group" aria-label="符号の種類"><button type="button" data-group="letters" aria-pressed="true">英字</button><button type="button" data-group="numbers" aria-pressed="false">数字</button><button type="button" data-group="symbols" aria-pressed="false">記号</button></div><p class="hint" style="margin:8px 0">文字を押すと試聴できます。</p><div id="referenceGrid" class="reference-grid"></div><p class="ref-footer" id="refNote" hidden>※ ! は慣用の拡張符号です。</p><div class="audio-status" id="refStatus" role="status"></div></div></section>
-<dialog id="settingsDialog" class="settings-dialog" aria-labelledby="settingsTitle"><div class="dialog-head"><h2 id="settingsTitle">設定</h2><button id="settingsClose" type="button">閉じる</button></div><div class="setting"><div class="range-row"><label for="pitch">音高</label><input type="range" id="pitch" min="300" max="1000" step="25" value="600"><output id="pitchValue" for="pitch">600 Hz</output></div><p class="hint" id="timing"></p></div><p class="hint">短点 : 長点 = 1 : 3 ／ 符号内・文字間・単語間 = 1 : 3 : 7</p><p class="hint" style="margin-top:10px">参照：<a href="https://www.itu.int/rec/R-REC-M.1677-1-200910-I" target="_blank" rel="noopener noreferrer">ITU-R M.1677-1</a></p><p class="hint" style="margin-top:8px">Morse Lab v0.2</p></dialog>
+<dialog id="settingsDialog" class="settings-dialog" aria-labelledby="settingsTitle"><div class="dialog-head"><h2 id="settingsTitle">設定</h2><button id="settingsClose" type="button">閉じる</button></div><div class="setting"><span id="themeLabel" class="setting-label">外観</span><div class="seg" id="themeModes" role="group" aria-labelledby="themeLabel"><button type="button" data-theme-mode="system" aria-pressed="true">端末設定</button><button type="button" data-theme-mode="light" aria-pressed="false">ライト</button><button type="button" data-theme-mode="dark" aria-pressed="false">ダーク</button></div></div><div class="setting"><label class="setting-label" for="audioMode">音声の優先設定</label><select class="mode-select" id="audioMode"><option value="mix">他の音楽・Podcastと共存（標準）</option><option value="background">バックグラウンド再生を優先</option></select><p class="hint" id="audioModeNote" role="status"></p></div><div class="setting"><div class="range-row"><label for="pitch">音高</label><input type="range" id="pitch" min="300" max="1000" step="25" value="600"><output id="pitchValue" for="pitch">600 Hz</output></div><p class="hint" id="timing"></p></div><p class="hint">短点 : 長点 = 1 : 3 ／ 符号内・文字間・単語間 = 1 : 3 : 7</p><p class="hint" style="margin-top:10px">参照：<a href="https://www.itu.int/rec/R-REC-M.1677-1-200910-I" target="_blank" rel="noopener noreferrer">ITU-R M.1677-1</a></p><p class="hint" style="margin-top:8px">Morse Lab v0.3</p></dialog>
 </main>
 <script type="module">
 import {createAudioOutputLevel,validateOutputLevel} from './vendor/audio-output-level.mjs';
@@ -69,24 +72,78 @@ function generate(category,length,types,previous=''){
   if(result===previous&&pool.length>1){const rest=pool.filter(c=>c!==result[0]);result=pick(rest)+result.slice(1)}
   return result;
 }
+const THEME_KEY='morse-lab-theme-v1',AUDIO_MODE_KEY='morse-lab-audio-mode-v1';
+function readChoice(key,choices,fallback){try{const v=localStorage.getItem(key);return choices.includes(v)?v:fallback}catch{return fallback}}
+function saveChoice(key,value){try{localStorage.setItem(key,value)}catch{}}
+let themeMode=readChoice(THEME_KEY,['system','light','dark'],'system');
+function applyTheme(value){themeMode=value;if(value==='system')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=value;for(const b of $('themeModes').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.themeMode===value));saveChoice(THEME_KEY,value)}
+$('themeModes').addEventListener('click',e=>{const b=e.target.closest('[data-theme-mode]');if(b)applyTheme(b.dataset.themeMode)});applyTheme(themeMode);
+let audioMode=readChoice(AUDIO_MODE_KEY,['mix','background'],'mix');
+function setSessionType(type){try{const session=navigator.audioSession;if(!session)return false;session.type=type;return session.type===type}catch{return false}}
+function updateAudioModeNote(){const supported=!!navigator.audioSession;const note=$('audioModeNote');note.textContent=audioMode==='mix'?'他の音声との同時再生を要求します。ロック中は停止する場合があります。':'画面外での再生を優先します。他アプリの音声が停止する場合があります。';if(!supported)note.textContent+=' このブラウザは音声セッション指定に未対応です。';note.classList.toggle('notice',audioMode==='background')}
+$('audioMode').value=audioMode;updateAudioModeNote();setSessionType('ambient');
+$('audioMode').addEventListener('change',()=>{stopAudio();audioMode=$('audioMode').value;saveChoice(AUDIO_MODE_KEY,audioMode);updateAudioModeNote();setSessionType('ambient')});
 let audio=null,master=null,active=null,request=0;
 let outputPreference={volume:40,muted:false};
 const OUTPUT_KEY='morse-lab-output-level-v1';
 try{const saved=localStorage.getItem(OUTPUT_KEY);if(saved!==null)outputPreference=validateOutputLevel(JSON.parse(saved))}catch{}
 function setStatus(message){$('audioStatus').textContent=state.tab==='practice'?message:'';$('refStatus').textContent=state.tab==='reference'?message:''}
 function playbackUI(playing,message=''){$('stop').disabled=!playing;$('refStop').disabled=!playing;$('wave').classList.toggle('playing',playing);setStatus(message)}
-function stopAudio(){request++;if(active){const a=active;active=null;try{a.gain.gain.cancelScheduledValues(audio.currentTime);a.gain.gain.setValueAtTime(0,audio.currentTime);a.osc.stop(audio.currentTime)}catch{}try{a.osc.disconnect();a.gain.disconnect()}catch{}}playbackUI(false)}
+function clearMediaSession(){try{const session=navigator.mediaSession;if(!session)return;session.playbackState='none';session.metadata=null;for(const action of ['play','pause','stop'])try{session.setActionHandler(action,null)}catch{}}catch{}}
+function releaseMedia(run){try{run.element.pause();run.element.removeAttribute('src');run.element.load()}catch{}URL.revokeObjectURL(run.url);clearMediaSession();setSessionType('ambient')}
+function stopAudio(){
+  request++;if(active){const a=active;active=null;if(a.kind==='media'){releaseMedia(a)}else{try{a.gain.gain.cancelScheduledValues(audio.currentTime);a.gain.gain.setValueAtTime(0,audio.currentTime);a.osc.stop(audio.currentTime)}catch{}try{a.osc.disconnect();a.gain.disconnect()}catch{}}}playbackUI(false)
+}
+// Generate only the finite question; no silent loop or background keepalive.
+// The canonical timeline and 4 ms/one-eighth-unit edge ramp are shared with oscillator playback.
+function makeMorseWave(plan,unit,pitch,level,rate=24000){
+  const leading=.045,frames=Math.ceil((leading+plan.units*unit+.01)*rate),buffer=new ArrayBuffer(44+frames*2),v=new DataView(buffer);
+  const str=(offset,value)=>{for(let i=0;i<value.length;i++)v.setUint8(offset+i,value.charCodeAt(i))};
+  str(0,'RIFF');v.setUint32(4,36+frames*2,true);str(8,'WAVE');str(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);str(36,'data');v.setUint32(40,frames*2,true);
+  const ramp=Math.min(.004,unit/8);
+  for(const e of plan.events){const start=leading+e.start*unit,end=start+e.duration*unit;for(let i=Math.ceil(start*rate);i<Math.min(frames,Math.ceil(end*rate));i++){const t=i/rate,env=Math.max(0,Math.min(1,(t-start)/ramp,(end-t)/ramp));v.setInt16(44+i*2,Math.round(32767*.25*level*env*Math.sin(2*Math.PI*pitch*(t-leading))),true)}}
+  return new Blob([buffer],{type:'audio/wav'})
+}
+function configureMediaSession(run){
+  try{const session=navigator.mediaSession;if(!session)return;if(typeof MediaMetadata==='function')session.metadata=new MediaMetadata({title:'Morse Lab',artist:'モールス信号練習'});session.playbackState='playing';
+    for(const [name,fn] of [['pause',()=>{if(active===run)run.element.pause()}],['play',()=>{if(active===run)run.element.play().catch(()=>setStatus('再生を押して再試行してください。'))}],['stop',()=>{if(active===run)stopAudio()}]])try{session.setActionHandler(name,fn)}catch{}
+  }catch{}
+}
+function updateMediaVolume(run){
+  if(run.adjustable)run.element.volume=outputPreference.volume/100;
+  run.element.muted=outputPreference.muted;
+  if(!run.adjustable&&run.bakedVolume!==outputPreference.volume)setStatus('音量変更は次回再生から適用');
+}
+async function playMedia(plan,unit,pitch,token){
+  // Suspend the unused oscillator graph before selecting the explicit exclusive media route.
+  if(audio?.state==='running')void audio.suspend().catch(()=>{});
+  setSessionType('playback');
+  const element=new Audio();let adjustable=false;
+  try{element.volume=.5;adjustable=Math.abs(element.volume-.5)<.01;element.volume=1}catch{}
+  const bakedVolume=adjustable?100:outputPreference.volume;
+  const url=URL.createObjectURL(makeMorseWave(plan,unit,pitch,bakedVolume/100));
+  const run={kind:'media',element,url,adjustable,bakedVolume};active=run;
+  element.src=url;element.preload='auto';updateMediaVolume(run);
+  element.addEventListener('ended',()=>{if(active!==run)return;active=null;releaseMedia(run);playbackUI(false,'再生完了')});
+  element.addEventListener('pause',()=>{if(active===run&&!element.ended){playbackUI(false,'一時停止');$('stop').disabled=false;$('refStop').disabled=false;try{navigator.mediaSession.playbackState='paused'}catch{}}});
+  element.addEventListener('playing',()=>{if(active===run){playbackUI(true,'再生中…');configureMediaSession(run)}});
+  element.addEventListener('error',()=>{if(active===run){stopAudio();setStatus('音声を再生できません。再生を押して再試行してください。')}});
+  try{await element.play();if(token!==request||active!==run)return;playbackUI(true,'再生中…');configureMediaSession(run)}catch(e){if(active===run){stopAudio();throw e}}
+}
 async function play(text){
   stopAudio();const token=request;
   try{
-    const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)throw Error('未対応');
-    if(!audio){audio=new Audio();master=createAudioOutputLevel(audio,outputPreference);master.node.connect(audio.destination)}
-    await audio.resume();if(token!==request)return;if(audio.state!=='running')throw Error('音声を開始できません');
     const plan=timeline(encode(text));if(!plan.events.length)return;
-    const unit=1.2/Number($('speed').value),start=audio.currentTime+.045,osc=audio.createOscillator(),gain=audio.createGain();
-    osc.type='sine';osc.frequency.value=Number($('pitch').value);gain.gain.value=0;osc.connect(gain);gain.connect(master.node);
+    const unit=1.2/Number($('speed').value),pitch=Number($('pitch').value);
+    if(audioMode==='background'){await playMedia(plan,unit,pitch,token);return}
+    setSessionType('ambient');
+    const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)throw Error('未対応');
+    if(!audio){audio=new Audio();master=createAudioOutputLevel(audio,outputPreference);master.node.connect(audio.destination);audio.addEventListener('statechange',()=>{if(active?.kind==='oscillator'&&audio.state!=='running')setStatus('音声が中断されました。再生で再試行できます。')})}
+    await audio.resume();if(token!==request)return;if(audio.state!=='running')throw Error('音声を開始できません');
+    const start=audio.currentTime+.045,osc=audio.createOscillator(),gain=audio.createGain();
+    osc.type='sine';osc.frequency.value=pitch;gain.gain.value=0;osc.connect(gain);gain.connect(master.node);
     const ramp=Math.min(.004,unit/8);for(const e of plan.events){const a=start+e.start*unit,b=a+e.duration*unit;gain.gain.setValueAtTime(0,a);gain.gain.linearRampToValueAtTime(.25,a+ramp);gain.gain.setValueAtTime(.25,b-ramp);gain.gain.linearRampToValueAtTime(0,b)}
-    const end=start+plan.units*unit,run={osc,gain};active=run;osc.start(start);osc.stop(end+.01);playbackUI(true,'再生中…');
+    const end=start+plan.units*unit,run={kind:'oscillator',osc,gain};active=run;osc.start(start);osc.stop(end+.01);playbackUI(true,'再生中…');
     osc.onended=()=>{if(active!==run)return;active=null;osc.disconnect();gain.disconnect();playbackUI(false,'再生完了')};
   }catch(e){if(token===request){stopAudio();setStatus('音声を再生できません。再生を押して再試行してください。')}}
 }
@@ -96,7 +153,7 @@ function refreshVolume(){
   const toggle=$('volumeToggle');toggle.dataset.muted=String(outputPreference.muted||outputPreference.volume===0);
   const label='マスター音量 '+outputPreference.volume+'%'+(outputPreference.muted?'（消音中）':'');toggle.setAttribute('aria-label',label);toggle.title=label;
 }
-function editOutputLevel(next){outputPreference=validateOutputLevel(next);master?.set(outputPreference);refreshVolume();try{localStorage.setItem(OUTPUT_KEY,JSON.stringify(outputPreference))}catch{}}
+function editOutputLevel(next){outputPreference=validateOutputLevel(next);master?.set(outputPreference);if(active?.kind==='media')updateMediaVolume(active);refreshVolume();try{localStorage.setItem(OUTPUT_KEY,JSON.stringify(outputPreference))}catch{}}
 $('volume').addEventListener('input',()=>editOutputLevel({...outputPreference,volume:Number($('volume').value)}));
 $('mute').addEventListener('click',()=>editOutputLevel({...outputPreference,muted:!outputPreference.muted}));
 const volumeShell=$('volumeShell'),volumeToggle=$('volumeToggle'),volumePanel=$('volumePanel'),volumeRange=$('volume');

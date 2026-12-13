@@ -219,6 +219,34 @@ try{
   }
  }
  console.log('platform viewport policy and repeated editable focus: 4 cases');
+ // Fresh practice session: verify real Enter/touch navigation and no blur/disable.
+ await send('Page.reload');for(let i=0;i<60;i++){if(await ev('document.querySelector("#morse")?.children.length>0').catch(()=>false))break;await sleep(100)}
+ await viewport(390,360,true);
+ await ev('window.__answerNode=document.querySelector("#answer");window.__answerBlurs=0;window.__answerNode.addEventListener("blur",()=>window.__answerBlurs++)');
+ const decode=()=>ev('(()=>{const map=Object.fromEntries([...document.querySelectorAll("#referenceGrid .ref")].map(b=>[b.lastElementChild.textContent,b.firstElementChild.textContent]));return [...document.querySelectorAll("#morse .symbol-group")].map(e=>map[e.textContent]).join("")})()');
+ const focused=()=>ev('document.activeElement===window.__answerNode && document.querySelector("#answer")===window.__answerNode && !window.__answerNode.disabled && window.__answerBlurs===0');
+ const enter=async()=>{await send('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13,nativeVirtualKeyCode:13});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13,nativeVirtualKeyCode:13})};
+ const tap=async selector=>{const pos=await ev('(()=>{const r=document.querySelector('+JSON.stringify(selector)+').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()');await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[pos]});await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})};
+ await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
+ await tap('#answer');const initial=await decode();assert.equal(initial.length,3);
+ assert(await ev('document.querySelector("#previous").disabled'));
+ await send('Input.insertText',{text:'ZZZZ'});await tap('#check');
+ assert(await focused());assert.equal(await q(),'第 1 問');assert.equal(await ev('document.querySelector("#answer").value'),'');assert.equal(await ev('document.querySelector("#feedback").textContent'),'不正解');assert.equal(await ev('document.querySelector("#score").textContent'),'0 / 1');
+ await send('Input.insertText',{text:initial});await enter();
+ assert(await focused());assert.equal(await q(),'第 2 問');assert.equal(await ev('document.querySelector("#answer").value'),'');assert.equal(await ev('document.querySelector("#score").textContent'),'0 / 1');
+ const second=await decode();assert(second&&second!==initial);
+ await send('Input.insertText',{text:'DRAFT'});await tap('#previous');assert(await focused());assert.equal(await q(),'第 1 問');assert.equal(await decode(),initial);
+ await tap('#next');assert(await focused());assert.equal(await decode(),second);assert.equal(await ev('document.querySelector("#answer").value'),'DRAFT');
+ await input('answer',second);await enter();assert(await focused());assert.equal(await q(),'第 3 問');assert.equal(await ev('document.querySelector("#score").textContent'),'1 / 2');
+ const third=await decode();await tap('#previous');assert.equal(await decode(),second);await input('answer',second);await enter();assert.equal(await decode(),third);assert.equal(await ev('document.querySelector("#score").textContent'),'1 / 2');assert(await focused());
+ // Explicit reveal keeps focus, current question and first-attempt count stable.
+ await tap('#reveal');assert(await focused());assert.equal(await answer(),third);assert.equal(await q(),'第 3 問');assert.equal(await ev('document.querySelector("#score").textContent'),'1 / 3');
+ await tap('#reveal');assert.equal(await ev('document.querySelector("#score").textContent'),'1 / 3');
+ // IME composition must not submit; native input remains usable.
+ await ev('document.querySelector("#answer").dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",isComposing:true,bubbles:true,cancelable:true}))');
+ assert.equal(await q(),'第 3 問');assert(await focused());
+ await viewport(320,568,true);assert(await ev('(()=>{const buttons=[...document.querySelectorAll(".actions button")];return buttons.every(b=>b.scrollWidth<=b.clientWidth+1)&&document.documentElement.scrollWidth<=innerWidth})()'));
+ console.log('continuous answer focus, touch/Enter, history, drafts and scoring: PASS');
  assert.equal(errors.length,0,errors.join('\n'));
  console.log(JSON.stringify({pass:true,layouts,randomLengths:[...lengths].sort((a,b)=>a-b),wordLengths:[...wordLengths].sort((a,b)=>a-b),checkboxMasks:7,volumePersistence:true,tabDraftPersistence:true,audioOscillatorAndMasterGain:true,errors},null,2));
 }finally{ws?.close();chrome.kill();await sleep(200);try{rmSync(profile,{recursive:true,force:true})}catch{}}

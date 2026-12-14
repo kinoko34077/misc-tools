@@ -38,15 +38,34 @@ try{
  assert(await ev('document.querySelector("#morse").children.length>0'),'initial problem');
  assert.equal(await ev('document.querySelector("#referencePanel").hidden'),true);
  // Directly reachable character controls and compatibility transitions from initial word mode.
- assert.equal(await ev('document.querySelector("#category").value'),'words');
+ assert.equal(await ev('document.querySelector("#category").value'),'auto');assert.equal(await ev('document.querySelector("#category").title'),'英単語');
  assert(await ev('[...document.querySelectorAll("#types input")].every(e=>e.getBoundingClientRect().height>0)'));
  assert.equal(await ev('document.querySelector("#types input[value=letters]").checked'),true);
  await click('#types input[value=numbers]');
- assert.equal(await ev('document.querySelector("#category").value'),'characters');
- assert(await ev('document.querySelector("#category option[value=words]").disabled'));
+ assert.equal(await ev('document.querySelector("#category").value'),'auto');assert.equal(await ev('document.querySelector("#category").title'),'任意文字列');
+ assert.equal(await ev('document.querySelectorAll("#category option").length'),2);
  await click('#types input[value=numbers]');
- assert.equal(await ev('document.querySelector("#category option[value=words]").disabled'),false);
- await sel('category','words');
+ assert.equal(await ev('document.querySelector("#category").title'),'英単語');
+ await sel('category','auto');
+
+ // Actual layout, not just declarations: each heading above its own controls; adjacent groups share a top and have a divider.
+ for(const [w,h,m] of [[320,568,true],[360,640,true],[390,700,true],[1280,720,false]]){
+   await viewport(w,h,m);
+   const geo=await ev('(()=>{const groups=[...document.querySelectorAll(".controls>.control-group")],b=groups.map(g=>g.getBoundingClientRect());return {horizontal:b.slice(0,4).every((r,i)=>!i||(r.left>=b[i-1].right-1&&Math.abs(r.top-b[0].top)<1)),vertical:groups.every(g=>g.children[0].getBoundingClientRect().bottom<=g.children[1].getBoundingClientRect().top+1),divided:groups.slice(1,4).every(g=>parseFloat(getComputedStyle(g).borderLeftWidth)>0),inside:groups.every(g=>g.scrollWidth<=g.clientWidth+1),page:document.documentElement.scrollWidth<=innerWidth,icons:[...document.querySelectorAll("#modes button,#types label")].every(g=>g.querySelector("svg")&&!g.textContent.trim()),rangeInSettings:document.querySelector("#settingsDialog").contains(document.querySelector("#randomRange"))}})()');
+   assert(geo.horizontal&&geo.vertical&&geo.divided&&geo.inside&&geo.page&&geo.icons&&geo.rangeInSettings,JSON.stringify({w,geo}));
+ }
+ await viewport(390,700,true);
+ const iconPoint=await ev('(()=>{const r=document.querySelector("[data-mode=audio]").getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()');
+ await send('Input.dispatchMouseEvent',{type:'mouseMoved',...iconPoint});await sleep(80);
+ assert.equal(await ev('document.querySelector("#controlTooltip").textContent'),'音声');assert.equal(await ev('document.querySelector("#controlTooltip").hidden'),false);
+ await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:1,y:1});
+ await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
+ await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[iconPoint]});await sleep(650);
+ assert.equal(await ev('document.querySelector("#controlTooltip").hidden'),false);
+ await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await sleep(80);
+ assert.equal(await ev('document.querySelector("[data-mode=text]").getAttribute("aria-pressed")'),'true');
+ await send('Emulation.setTouchEmulationEnabled',{enabled:false});
+ console.log('horizontal setting groups / icon hover and long press: PASS');
  // Mobile keyboard-sized visual area, real tap and text input; no zoom restriction.
  for(const [w,h] of [[390,360],[360,300],[320,300]]){
    await viewport(w,h,true);await ev('window.scrollTo(0,0)');await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
@@ -66,10 +85,11 @@ try{
  for(const [group,count] of Object.entries({letters:26,numbers:10,symbols:14}))assert.equal(await ev('document.querySelectorAll(".ref-list[data-group='+group+'] .ref").length'),count);
  await click('#practiceTab');assert.equal(await ev('document.querySelector("#answer").value'),'DRAFT');assert.equal(await q(),first);
  await click('#settingsOpen');assert.equal(await ev('document.querySelector("#settingsDialog").open'),true);await input('pitch','725');await click('#settingsClose');assert.equal(await ev('document.querySelector("#answer").value'),'DRAFT');
- await sel('category','characters');assert.equal(await ev('document.querySelector("#characterSetting").hidden'),false);assert.equal(await q(),first);
+ await sel('category','auto');assert.equal(await ev('document.querySelector("#characterSetting").hidden'),false);assert.equal(await q(),first);
  // All nonempty sets, fixed length, no unsupported chars, no loss of last checkbox.
  for(let mask=1;mask<8;mask++){
   await ev('(()=>{const cs=[...document.querySelectorAll("#types input")];for(let i=0;i<3;i++)if(('+mask+'>>i)&1)if(!cs[i].checked)cs[i].click();for(let i=0;i<3;i++)if(!(('+mask+'>>i)&1))if(cs[i].checked)cs[i].click()})()');
+  assert.equal(await ev('document.querySelector("#category").title'),mask===1?'英単語':'任意文字列');
   await sel('length','10');
   for(let j=0;j<4;j++){await ev('if(document.querySelector("#next").disabled)document.querySelector("#reveal").click();document.querySelector("#next").click();document.querySelector("#reveal").click()');const a=await answer();assert.equal(a.length,10);for(const ch of a){const bit=/[A-Z]/.test(ch)?1:/[0-9]/.test(ch)?2:4;assert(mask&bit,'type mask '+mask+' '+ch)}}
  }
@@ -80,46 +100,46 @@ try{
  assert(lengths.size>=5,'random length variation');
  await ev('(()=>{const cs=[...document.querySelectorAll("#types input")];if(!cs[0].checked)cs[0].click();for(let i=1;i<3;i++)if(cs[i].checked)cs[i].click()})()');
  // Expanded bank and exhaustive fixed-length draw: no repeats until exhaustion.
- await sel('category','words');
+ await sel('category','auto');
  const bank=await ev('import("./word-bank.mjs").then(({WORDS})=>({count:WORDS.length,unique:new Set(WORDS).size,valid:WORDS.every(w=>/^[A-Z]{3,11}$/.test(w)),counts:Object.fromEntries(Array.from({length:9},(_,i)=>[i+3,WORDS.filter(w=>w.length===i+3).length]))}))');
  assert.equal(bank.count,7359);assert.equal(bank.unique,bank.count);assert(bank.valid);
  assert.deepEqual(bank.counts,{'3':334,'4':728,'5':1001,'6':1142,'7':1182,'8':1037,'9':878,'10':640,'11':417});
- await sel('length','4');assert(await ev('document.querySelector("#randomRange").hidden'));
+ await sel('length','4');assert(await ev('document.querySelector("#settingsDialog").contains(document.querySelector("#randomRange"))'));
  const cycle=await ev('(async()=>{const {WORDS}=await import("./word-bank.mjs");const remaining=new Set(WORDS.filter(w=>w.length===4));const draws=[];let diversity=true;for(let i=0;i<=728;i++){if(document.querySelector("#next").disabled)document.querySelector("#reveal").click();document.querySelector("#next").click();document.querySelector("#reveal").click();const w=[...document.querySelectorAll("#morse .morse-token")].map(t=>(t.querySelector(".word-sep")?" ":"")+(t.querySelector(".solution-char")?.textContent||"")).join("");if(i<728){if(draws.length&&[...remaining].some(x=>x[0]!==draws.at(-1)[0])&&w[0]===draws.at(-1)[0])diversity=false;remaining.delete(w)}draws.push(w)}return {count:new Set(draws.slice(0,728)).size,remaining:remaining.size,diversity,boundary:draws[727]!==draws[728],initialBoundary:draws[727][0]!==draws[728][0]}})()');
  assert.deepEqual(cycle,{count:728,remaining:0,diversity:true,boundary:true,initialBoundary:true});
  // Independent, inclusive random ranges, equal bounds, crossing, draft preservation.
- await sel('length','random');assert.equal(await ev('document.querySelector("#randomRange").hidden'),false);
- await sel('lengthMin','6');await sel('lengthMax','8');
+ await sel('length','random');assert(await ev('!document.querySelector(".controls").contains(document.querySelector("#randomRange"))'));
+ await sel('wordLengthMin','6');await sel('wordLengthMax','8');
  const sampled=await ev('(()=>{const out=[];for(let i=0;i<90;i++){if(document.querySelector("#next").disabled)document.querySelector("#reveal").click();document.querySelector("#next").click();document.querySelector("#reveal").click();out.push([...document.querySelectorAll("#morse .morse-token")].map(t=>(t.querySelector(".word-sep")?" ":"")+(t.querySelector(".solution-char")?.textContent||"")).join(""))}return out})()');
  assert(sampled.every(w=>/^[A-Z]{6,8}$/.test(w)));assert.equal(new Set(sampled).size,sampled.length);assert.equal(new Set(sampled.map(w=>w.length)).size,3);
  await ev('if(document.querySelector("#next").disabled)document.querySelector("#reveal").click();document.querySelector("#next").click()');await input('answer','DRAFT');const rangeQuestion=await q();
- await sel('lengthMin','9');assert.equal(await ev('document.querySelector("#lengthMax").value'),'9');
+ await sel('wordLengthMin','9');assert.equal(await ev('document.querySelector("#wordLengthMax").value'),'9');
  assert.equal(await q(),rangeQuestion);assert.equal(await ev('document.querySelector("#answer").value'),'DRAFT');
  await ev('if(document.querySelector("#next").disabled)document.querySelector("#reveal").click();document.querySelector("#next").click();document.querySelector("#reveal").click()');assert.equal((await answer()).length,9);
- await sel('lengthMax','5');assert.equal(await ev('document.querySelector("#lengthMin").value'),'5');
- await sel('category','characters');await sel('length','random');
+ await sel('wordLengthMax','5');assert.equal(await ev('document.querySelector("#wordLengthMin").value'),'5');
+ await click('#types input[value=numbers]');await sel('category','auto');await sel('length','random');
  assert.equal(await ev('document.querySelector("#lengthMin").value'),'1');assert.equal(await ev('document.querySelector("#lengthMax").value'),'20');
  await sel('lengthMin','2');await sel('lengthMax','4');
  const strings=await ev('(()=>{const out=[];for(let i=0;i<60;i++){if(document.querySelector("#next").disabled)document.querySelector("#reveal").click();document.querySelector("#next").click();document.querySelector("#reveal").click();out.push([...document.querySelectorAll("#morse .morse-token")].map(t=>(t.querySelector(".word-sep")?" ":"")+(t.querySelector(".solution-char")?.textContent||"")).join(""))}return out})()');
- assert(strings.every(w=>/^[A-Z]{2,4}$/.test(w)));assert.equal(new Set(strings.map(w=>w.length)).size,3);
- await viewport(320,568,true);assert(await ev('(()=>{const r=document.querySelector("#randomRange").getBoundingClientRect(),a=document.querySelector("#lengthMin").getBoundingClientRect(),b=document.querySelector("#lengthMax").getBoundingClientRect();return a.width>0&&b.width>0&&a.right<b.left&&b.right<=r.right&&document.documentElement.scrollWidth<=innerWidth})()'));
- await viewport(390,700,true);
- await sel('category','words');assert.equal(await ev('document.querySelector("#lengthMin").value'),'5');assert.equal(await ev('document.querySelector("#lengthMax").value'),'5');
- await sel('lengthMin','3');await sel('lengthMax','11');
- await sel('category','characters');assert.equal(await ev('document.querySelector("#lengthMin").value'),'2');assert.equal(await ev('document.querySelector("#lengthMax").value'),'4');await sel('lengthMin','1');await sel('lengthMax','20');
- await sel('category','words');await sel('length','random');let wordLengths=new Set();
+ assert(strings.every(w=>/^[A-Z0-9]{2,4}$/.test(w)));assert.equal(new Set(strings.map(w=>w.length)).size,3);
+ await viewport(320,568,true);await click('#settingsOpen');assert(await ev('(()=>{const r=document.querySelector("#randomRange").getBoundingClientRect(),a=document.querySelector("#lengthMin").getBoundingClientRect(),b=document.querySelector("#lengthMax").getBoundingClientRect();return a.width>0&&b.width>0&&a.right<b.left&&b.right<=r.right&&document.documentElement.scrollWidth<=innerWidth})()'));
+ await click('#settingsClose');await viewport(390,700,true);
+ assert.equal(await ev('document.querySelector("#wordLengthMin").value'),'5');assert.equal(await ev('document.querySelector("#wordLengthMax").value'),'5');
+ await sel('wordLengthMin','3');await sel('wordLengthMax','11');
+ await sel('category','auto');assert.equal(await ev('document.querySelector("#lengthMin").value'),'2');assert.equal(await ev('document.querySelector("#lengthMax").value'),'4');await sel('lengthMin','1');await sel('lengthMax','20');
+ await click('#types input[value=numbers]');await sel('category','auto');await sel('length','random');let wordLengths=new Set();
  for(let j=0;j<25;j++){await ev('if(document.querySelector("#next").disabled)document.querySelector("#reveal").click();document.querySelector("#next").click();document.querySelector("#reveal").click()');const a=await answer();assert(/^[A-Z]{3,}$/.test(a));wordLengths.add(a.length)}
  assert(wordLengths.size>=2);
- await sel('category','phrases');assert(await ev('document.querySelector("#randomRange").hidden'));assert(await ev('document.querySelector("#lengthSetting").hidden'));assert.equal(await ev('document.querySelector("#characterSetting").hidden'),false);
+ await sel('category','phrases');assert(await ev('document.querySelector("#settingsDialog").contains(document.querySelector("#randomRange"))'));assert(await ev('document.querySelector("#lengthSetting").hidden'));assert.equal(await ev('document.querySelector("#characterSetting").hidden'),false);
  for(let i=0;i<12;i++){await ev('if(document.querySelector("#next").disabled)document.querySelector("#reveal").click();document.querySelector("#next").click();document.querySelector("#reveal").click()');assert(/^[A-Z ]+$/.test(await answer()),'phrase respects letters-only selection')}
  await ev('(()=>{const cs=[...document.querySelectorAll("#types input")];if(!cs[1].checked)cs[1].click();if(!cs[2].checked)cs[2].click();if(cs[0].checked)cs[0].click()})()');
  assert.equal(await ev('document.querySelector("#category").value'),'phrases');
  for(let i=0;i<5;i++){await ev('if(document.querySelector("#next").disabled)document.querySelector("#reveal").click();document.querySelector("#next").click();document.querySelector("#reveal").click()');assert(!/[A-Z]/.test(await answer()),'phrase respects digits/symbols selection')}
  await click('#types input[value=numbers]');
- assert.equal(await ev('document.querySelector("#category").value'),'characters');
+ assert.equal(await ev('document.querySelector("#category").value'),'auto');assert.equal(await ev('document.querySelector("#category").title'),'任意文字列');
  assert(await ev('document.querySelector("#category option[value=phrases]").disabled'));
 
- await sel('category','characters');await sel('length','10');await ev('(()=>{const cs=[...document.querySelectorAll("#types input")];if(!cs[2].checked)cs[2].click();for(let i=0;i<2;i++)if(cs[i].checked)cs[i].click();if(document.querySelector("#next").disabled)document.querySelector("#reveal").click();document.querySelector("#next").click()})()');
+ await sel('category','auto');await sel('length','10');await ev('(()=>{const cs=[...document.querySelectorAll("#types input")];if(!cs[2].checked)cs[2].click();for(let i=0;i<2;i++)if(cs[i].checked)cs[i].click();if(document.querySelector("#next").disabled)document.querySelector("#reveal").click();document.querySelector("#next").click()})()');
  const layouts=[];
  for(const [w,h,m] of [[390,700,true],[375,667,true],[360,640,true],[390,844,true],[1280,720,false],[844,390,true]]){
   await viewport(w,h,m);const v=await ev('(()=>{const d=document.documentElement;const n=document.querySelector("#next").getBoundingClientRect();const feedback=document.querySelector("#feedback").getBoundingClientRect();return {width:d.scrollWidth,height:d.scrollHeight,viewport:innerHeight,bottom:Math.round(Math.max(n.bottom,feedback.bottom,document.querySelector(".controls").getBoundingClientRect().bottom)),horizontal:d.scrollWidth>innerWidth}})()');layouts.push({w,h,...v});assert(!v.horizontal,'horizontal overflow '+w);if(h>=640)assert(v.bottom<=h,'practice controls offscreen '+JSON.stringify(v))
@@ -145,7 +165,7 @@ try{
    }
  }
  await ev('Math.random=window.__originalRandom||Math.random');
- await sel('category','characters');await sel('length','10');await ev('if(document.querySelector("#next").disabled)document.querySelector("#reveal").click();document.querySelector("#next").click()');
+ await sel('category','auto');await sel('length','10');await ev('if(document.querySelector("#next").disabled)document.querySelector("#reveal").click();document.querySelector("#next").click()');
  console.log('word bank, no-repeat cycle and bounded random lengths:',JSON.stringify({bank,cycle,wordRange:sampled.length,characterRange:strings.length}));
  console.log('phrase layout cases:',phraseCases);
  await viewport(390,700,true);await click('[data-mode="audio"]');await sleep(160);assert(await ev('document.querySelector("#morse").hidden'));assert(await ev('window.__audioProbe.osc>0'),'oscillator started');assert.equal(await ev('document.querySelector("#stop").disabled'),false);assert.equal(await ev('document.querySelector("#audioStatus").textContent'),'');
@@ -161,10 +181,11 @@ try{
  let refCases=0;
  for(const [w,h,m] of [[320,568,true],[360,640,true],[390,700,true],[1280,720,false]]){
   await viewport(w,h,m);
+  assert(await ev('(()=>{const a=document.querySelector(".ref-numbers").getBoundingClientRect(),b=document.querySelector(".ref-symbols").getBoundingClientRect();return a.right<=b.left+1&&Math.abs(a.top-b.top)<1})()'),'numbers and symbols adjacent');
   for(const group of ['letters','numbers','symbols']){
 
-   const geo=await ev('(()=>{const refs=[...document.querySelectorAll(".ref-list[data-group='+group+'] .ref")];return {count:refs.length,vertical:refs.every((e,i)=>i===0||(e.getBoundingClientRect().top>=refs[i-1].getBoundingClientRect().bottom-0.5||e.getBoundingClientRect().left>=refs[i-1].getBoundingClientRect().right-0.5)),inside:refs.every(e=>{const r=e.getBoundingClientRect(),a=e.firstElementChild.getBoundingClientRect(),b=e.lastElementChild.getBoundingClientRect();return a.left>=r.left&&a.right<=b.left&&b.right<=r.right}),horizontal:document.documentElement.scrollWidth>innerWidth}})()');
-   assert.equal(geo.count,{letters:26,numbers:10,symbols:14}[group]);assert(geo.vertical&&geo.inside&&!geo.horizontal,JSON.stringify({w,group,geo}));refCases++;
+   const geo=await ev('(()=>{const refs=[...document.querySelectorAll(".ref-list[data-group='+group+'] .ref")];return {count:refs.length,columns:new Set(refs.map(e=>Math.round(e.getBoundingClientRect().left))).size,vertical:refs.every((e,i)=>i===0||(e.getBoundingClientRect().top>=refs[i-1].getBoundingClientRect().bottom-0.5||e.getBoundingClientRect().left>=refs[i-1].getBoundingClientRect().right-0.5)),inside:refs.every(e=>{const r=e.getBoundingClientRect(),a=e.firstElementChild.getBoundingClientRect(),b=e.lastElementChild.getBoundingClientRect();return a.left>=r.left&&a.right<=b.left&&b.right<=r.right}),horizontal:document.documentElement.scrollWidth>innerWidth}})()');
+   assert.equal(geo.count,{letters:26,numbers:10,symbols:14}[group]);assert(geo.vertical&&geo.inside&&!geo.horizontal&&(group!=='letters'||geo.columns>=2),JSON.stringify({w,group,geo}));refCases++;if(group==='letters')console.log('letter columns at '+w+'px: '+geo.columns);
   }
  }
  await viewport(390,700,true);await input('speed','40');await click('.ref');await sleep(850);
@@ -255,11 +276,11 @@ try{
  await viewport(320,568,true);assert(await ev('(()=>{const buttons=[...document.querySelectorAll(".actions button")];return buttons.every(b=>b.scrollWidth<=b.clientWidth+1)&&document.documentElement.scrollWidth<=innerWidth})()'));
  console.log('continuous answer, partial matching, three attempts, delay and focus: PASS');
  await ev('document.querySelector("#answer").blur()');await viewport(390,700,true);
- await sel('category','characters');await sel('length','20');await input('answer','KEEP DRAFT');await input('speed','100');await input('pitch','725');
+ await click('#types input[value=numbers]');await sel('category','auto');await sel('length','20');await input('answer','KEEP DRAFT');await input('speed','100');await input('pitch','725');
  await click('#settingsOpen');await sel('advanceDelay','0');await sel('loopWait','150');await ev('document.querySelector("#loopEnabled").click()');await click('#settingsClose');
  await sleep(160);await send('Page.reload');for(let i=0;i<60;i++){if(await ev('document.querySelector("#morse")?.children.length>0').catch(()=>false))break;await sleep(100)}
  assert.equal(await q(),'第 4 問');assert.equal(await ev('document.querySelector("#answer").value'),'KEEP DRAFT');assert.equal(await ev('document.querySelector("#score").textContent'),'2 / 3');
- assert.equal(await ev('document.querySelector("#category").value'),'characters');assert.equal(await ev('document.querySelector("#length").value'),'20');assert.equal(await ev('document.querySelector("#speed").value'),'100');assert.equal(await ev('document.querySelector("#pitch").value'),'725');assert.equal(await ev('document.querySelector("#advanceDelay").value'),'0');assert.equal(await ev('document.querySelector("#loopWait").value'),'150');assert(await ev('document.querySelector("#loopEnabled").checked'));
+ assert.equal(await ev('document.querySelector("#category").value'),'auto');assert.equal(await ev('document.querySelector("#category").title'),'任意文字列');assert.equal(await ev('document.querySelector("#length").value'),'20');assert.equal(await ev('document.querySelector("#speed").value'),'100');assert.equal(await ev('document.querySelector("#pitch").value'),'725');assert.equal(await ev('document.querySelector("#advanceDelay").value'),'0');assert.equal(await ev('document.querySelector("#loopWait").value'),'150');assert(await ev('document.querySelector("#loopEnabled").checked'));
  await click('#reveal');await click('#next');assert.equal((await decode()).length,20);
  await click('#referenceTab');await click('.ref-letters .ref[aria-label="E のモールス信号を再生"]');const loopStart=await ev('window.__audioProbe.osc');await sleep(700);assert(await ev('window.__audioProbe.osc>'+loopStart));await click('#refStop');const stopped=await ev('window.__audioProbe.osc');await sleep(500);assert.equal(await ev('window.__audioProbe.osc'),stopped);
  await click('#settingsOpen');await sel('audioMode','background');await click('#settingsClose');await click('.ref-letters .ref[aria-label="E のモールス信号を再生"]');await sleep(250);assert(await ev('window.__mediaProbe.loop'));assert(await ev('Math.abs(window.__mediaProbe.duration-.162)<.025'));await click('#refStop');

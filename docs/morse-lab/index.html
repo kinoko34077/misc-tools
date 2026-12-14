@@ -89,7 +89,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 </section>
 <section class="reference workspace" id="referencePanel" role="tabpanel" aria-labelledby="referenceTab" hidden>
 <div class="panel"><div class="ref-header"><div class="ref-sort"><label for="refSort">並び順</label><select id="refSort"><option value="dictionary">辞書順</option><option value="length">符号長</option><option value="pattern">短点・長点順</option></select></div><button type="button" class="transport" id="refStop" disabled aria-label="停止" title="停止">■</button></div><div id="referenceGrid" class="reference-grid"></div><div class="audio-status" id="refStatus" role="status"></div></div></section>
-<dialog id="settingsDialog" class="settings-dialog" aria-labelledby="settingsTitle"><div class="dialog-head"><h2 id="settingsTitle">設定</h2><button id="settingsClose" type="button">閉じる</button></div><div class="setting"><span id="themeLabel" class="setting-label">外観</span><div class="seg" id="themeModes" role="group" aria-labelledby="themeLabel"><button type="button" data-theme-mode="system" aria-pressed="true">端末設定</button><button type="button" data-theme-mode="light" aria-pressed="false">ライト</button><button type="button" data-theme-mode="dark" aria-pressed="false">ダーク</button></div></div><div class="setting"><label class="setting-label" for="audioMode">音声</label><select class="mode-select" id="audioMode"><option value="mix">他音源と共存</option><option value="background">バックグラウンド優先</option></select><p class="hint" id="audioModeNote" role="status"></p></div><div class="setting"><div class="range-row"><label for="pitch">音高</label><input type="range" id="pitch" min="300" max="1000" step="25" value="600"><output id="pitchValue" for="pitch">600 Hz</output></div></div><div class="setting"><div class="setting-row"><label for="advanceDelay">次問まで</label><div class="unit-input"><input type="number" id="advanceDelay" min="0" max="3000" step="1" value="300" inputmode="numeric"> ms</div></div><div class="setting-row"><label for="loopEnabled">ループ再生</label><input type="checkbox" id="loopEnabled"></div><div class="setting-row" id="loopWaitRow" hidden><label for="loopWait">ループ間隔</label><div class="unit-input"><input type="number" id="loopWait" min="0" max="10000" step="1" value="500" inputmode="numeric"> ms</div></div></div><div class="setting" id="randomRange"><span class="setting-label">ランダム文字数範囲</span><div class="setting-row"><label for="wordLengthMin">英単語</label><div class="field range-length"><select id="wordLengthMin" aria-label="英単語の最小文字数"></select><span>〜</span><select id="wordLengthMax" aria-label="英単語の最大文字数"></select></div></div><div class="setting-row"><label for="lengthMin">任意文字列</label><div class="field range-length"><select id="lengthMin" aria-label="任意文字列の最小文字数"></select><span>〜</span><select id="lengthMax" aria-label="任意文字列の最大文字数"></select></div></div></div><details class="technical"><summary>規格・バージョン</summary><p class="hint" id="timing"></p><p class="hint">短点 : 長点 = 1 : 3 ／ 符号内・文字間・単語間 = 1 : 3 : 7</p><p class="hint"><a href="https://www.itu.int/rec/R-REC-M.1677-1-200910-I" target="_blank" rel="noopener noreferrer">ITU-R M.1677-1</a> ・ v0.6.2</p><p class="hint"><a href="./WORD_BANK_NOTICE.md" target="_blank" rel="noopener noreferrer">英単語データ出典</a></p></details></dialog>
+<dialog id="settingsDialog" class="settings-dialog" aria-labelledby="settingsTitle"><div class="dialog-head"><h2 id="settingsTitle">設定</h2><button id="settingsClose" type="button">閉じる</button></div><div class="setting"><span id="themeLabel" class="setting-label">外観</span><div class="seg" id="themeModes" role="group" aria-labelledby="themeLabel"><button type="button" data-theme-mode="system" aria-pressed="true">端末設定</button><button type="button" data-theme-mode="light" aria-pressed="false">ライト</button><button type="button" data-theme-mode="dark" aria-pressed="false">ダーク</button></div></div><div class="setting"><label class="setting-label" for="audioMode">音声</label><select class="mode-select" id="audioMode"><option value="mix">他音源と共存</option><option value="background">バックグラウンド優先</option></select><p class="hint" id="audioModeNote" role="status"></p></div><div class="setting"><div class="range-row"><label for="pitch">音高</label><input type="range" id="pitch" min="300" max="1000" step="25" value="600"><output id="pitchValue" for="pitch">600 Hz</output></div></div><div class="setting"><div class="setting-row"><label for="advanceDelay">次問まで</label><div class="unit-input"><input type="number" id="advanceDelay" min="0" max="3000" step="1" value="300" inputmode="numeric"> ms</div></div><div class="setting-row"><label for="loopEnabled">ループ再生</label><input type="checkbox" id="loopEnabled"></div><div class="setting-row" id="loopWaitRow" hidden><label for="loopWait">ループ間隔</label><div class="unit-input"><input type="number" id="loopWait" min="0" max="10000" step="1" value="500" inputmode="numeric"> ms</div></div></div><div class="setting" id="randomRange"><span class="setting-label">ランダム文字数範囲</span><div class="setting-row"><label for="wordLengthMin">英単語</label><div class="field range-length"><select id="wordLengthMin" aria-label="英単語の最小文字数"></select><span>〜</span><select id="wordLengthMax" aria-label="英単語の最大文字数"></select></div></div><div class="setting-row"><label for="lengthMin">任意文字列</label><div class="field range-length"><select id="lengthMin" aria-label="任意文字列の最小文字数"></select><span>〜</span><select id="lengthMax" aria-label="任意文字列の最大文字数"></select></div></div></div><details class="technical"><summary>規格・バージョン</summary><p class="hint" id="timing"></p><p class="hint">短点 : 長点 = 1 : 3 ／ 符号内・文字間・単語間 = 1 : 3 : 7</p><p class="hint"><a href="https://www.itu.int/rec/R-REC-M.1677-1-200910-I" target="_blank" rel="noopener noreferrer">ITU-R M.1677-1</a> ・ v0.6.3</p><p class="hint"><a href="./WORD_BANK_NOTICE.md" target="_blank" rel="noopener noreferrer">英単語データ出典</a></p></details></dialog>
 </main>
 <script type="module">
 import {createAudioOutputLevel,validateOutputLevel} from './vendor/audio-output-level.mjs';
@@ -149,14 +149,14 @@ const SESSION_KEY='morse-lab-session-v2';
 let prefs={speed:12,pitch:600,advanceDelay:300,loop:false,loopWait:500};
 let advanceTimer=null,advanceEntry=null;
 function bounded(n,min,max,fallback){return Number.isFinite(n)?Math.max(min,Math.min(max,Math.round(n))):fallback}
-function validText(t){return typeof t==='string'&&t.length>0&&t.length<=100&&Array.from(t).every(c=>c===' '||Object.hasOwn(CODE,c))}
+function validText(t){return typeof t==='string'&&t.length>0&&t.length<=100&&PROFILE.normalize(t)===t&&Array.from(t).every(c=>c===' '||Object.hasOwn(CODE,c))}
 function restoreSession(){
  try{const x=JSON.parse(localStorage.getItem(SESSION_KEY)||'null');if(!x||x.version!==2)return;
   const c=x.config||{},p=x.prefs||{};
   if(['text','audio','both'].includes(c.mode))state.mode=c.mode;
   if(['words','characters','phrases'].includes(c.category))state.category=c.category;
   if(Array.isArray(c.types)){const t=[...new Set(c.types)].filter(v=>['letters','numbers','symbols'].includes(v));if(t.length)state.types=t}
-  for(const k of ['words','characters']){const sizes=allowedLengths(k),l=c.lengthByCategory?.[k],r=c.rangeByCategory?.[k];if(l==='random'||sizes.includes(Number(l)))state.lengthByCategory[k]=String(l);if(Array.isArray(r)&&r.length===2&&sizes.includes(r[0])&&sizes.includes(r[1])&&r[0]<=r[1])state.rangeByCategory[k]=r}
+  for(const k of ['words','characters']){const sizes=allowedLengths(k),l=c.lengthByCategory?.[k],r=c.rangeByCategory?.[k];if(l==='random')state.lengthByCategory[k]='random';else if(sizes.includes(Number(l)))state.lengthByCategory[k]=String(Number(l));if(Array.isArray(r)&&r.length===2&&sizes.includes(r[0])&&sizes.includes(r[1])&&r[0]<=r[1])state.rangeByCategory[k]=r}
   if(['dictionary','length','pattern'].includes(c.refSort))state.refSort=c.refSort;
   prefs={speed:bounded(p.speed,1,100,12),pitch:bounded(p.pitch,300,1000,600),advanceDelay:bounded(p.advanceDelay,0,3000,300),loop:p.loop===true,loopWait:bounded(p.loopWait,0,10000,500)};
   if(Array.isArray(x.history)&&x.history.length&&x.history.every(e=>validText(e?.text))){
@@ -232,7 +232,7 @@ function capturePosition(run=active){
   if(run.kind==='media')position=(run.element.currentTime-run.leading)/run.unit;
   else if(run.kind==='oscillator')position=run.offset+Math.max(0,audio.currentTime-run.start)/run.unit;
   else position=0;
-  run.entry.position=position>=run.units?0:Math.max(0,position);
+  run.entry.position=!Number.isFinite(position)||position>=run.units?0:Math.max(0,position);
 }
 function stopAudio(){
   request++;if(loopTimer!==null){clearTimeout(loopTimer);loopTimer=null}
@@ -241,9 +241,10 @@ function stopAudio(){
 }
 function finishAudio(run,text){
   if(active!==run)return;
+  active=null;
   if(run.entry){run.entry.position=0;persistSession()}
   if(run.kind==='media')releaseMedia(run);else if(run.kind==='oscillator'){run.osc.disconnect();run.gain.disconnect()}
-  active=null;playbackUI(false)
+  playbackUI(false)
 }
 // Finite WAV for one playback; explicit native loop appends precisely the requested silent interval.
 function makeMorseWave(plan,unit,pitch,level,rate=24000,leading=.045,tail=.01){
@@ -263,6 +264,7 @@ function updateMediaVolume(run){
   if(run.adjustable)run.element.volume=outputPreference.volume/100;
   run.element.muted=outputPreference.muted;
   if(!run.adjustable&&run.bakedVolume!==outputPreference.volume)setStatus('音量変更は次回再生から適用');
+  else if($('audioStatus').textContent==='音量変更は次回再生から適用'||$('refStatus').textContent==='音量変更は次回再生から適用')setStatus('');
 }
 async function playMedia(plan,unit,pitch,token,text,entry,offset){
   if(audio?.state==='running')void audio.suspend().catch(()=>{});
@@ -276,9 +278,9 @@ async function playMedia(plan,unit,pitch,token,text,entry,offset){
   if(offset>0){try{element.currentTime=leading+offset*unit}catch{element.addEventListener('loadedmetadata',()=>{if(active===run)element.currentTime=leading+offset*unit},{once:true})}}
   element.addEventListener('ended',()=>finishAudio(run,text));
   element.addEventListener('pause',()=>{if(active===run&&!element.ended){capturePosition(run);if(entry)persistSession();playbackUI(true);try{navigator.mediaSession.playbackState='paused'}catch{}}});
-  element.addEventListener('playing',()=>{if(active===run){playbackUI(true);configureMediaSession(run)}});
+  element.addEventListener('playing',()=>{if(active===run){playbackUI(true);updateMediaVolume(run);configureMediaSession(run)}});
   element.addEventListener('error',()=>{if(active===run){stopAudio();setStatus('音声を再生できません。再生を押して再試行してください。')}});
-  try{await element.play();if(token!==request||active!==run)return;playbackUI(true)}catch(e){if(active===run){stopAudio();setStatus('音声を再生できません。再生を押して再試行してください。')}}
+  try{await element.play();if(token!==request||active!==run)return;playbackUI(true);updateMediaVolume(run)}catch(e){if(active===run){stopAudio();setStatus('音声を再生できません。再生を押して再試行してください。')}}
 }
 async function play(text,position=0){
   stopAudio();const token=request;
@@ -288,6 +290,7 @@ async function play(text,position=0){
     const entry=state.tab==='practice'&&currentEntry()?.text===text?currentEntry():null;
     const offset=Number.isFinite(position)&&position>=0&&position<plan.units?position:0;
     if(entry)entry.position=offset;
+    playbackUI(true);
     if(audioMode==='background'){await playMedia(plan,unit,pitch,token,text,entry,offset);return}
     setSessionType('ambient');
     const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)throw Error('未対応');
@@ -340,7 +343,7 @@ function displayMorse(text,mask=null){
   }))
 }
 function renderMode(){
-  const entry=currentEntry(),mask=entry?.revealed?Array.from(entry.text.replaceAll(' ',''),()=>true):entry?.mask;
+  const entry=currentEntry(),mask=entry&&(entry.revealed||state.graded)?Array.from(entry.text.replaceAll(' ',''),()=>true):entry?.mask;
   if(entry)displayMorse(entry.text,mask);
   const visible=state.mode!=='audio'||state.graded||!!mask;$('morse').hidden=!visible;$('audioVisual').hidden=visible;
   for(const b of $('modes').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.mode===state.mode))
@@ -363,7 +366,7 @@ function showQuestion(index,autoplay=false,keepFocus=false){
   if(keepFocus)focusAnswer();
   if(autoplay&&state.mode!=='text')play(state.question,entry.position)
 }
-function nextQuestion(autoplay=false,keepFocus=document.activeElement===$('answer')){
+function nextQuestion(autoplay=false,keepFocus=document.activeElement===$('answer'),carryDraft=false){
   if(questionIndex>=0&&currentEntry().firstResult===null)return;
   cancelAdvance();saveDraft();
   const index=questionIndex+1;
@@ -372,6 +375,8 @@ function nextQuestion(autoplay=false,keepFocus=document.activeElement===$('answe
     questionHistory.push({text,draft:'',firstResult:null,solved:false,wrongCount:0,revealed:false,mask:null,position:0});
     state.settingsPending=false;$('settingNote').textContent=''
   }
+  // Typing during positive feedback must not discard input or overwrite a historical draft.
+  if(carryDraft&&currentEntry()?.draft&&!questionHistory[index].draft){questionHistory[index].draft=currentEntry().draft;currentEntry().draft=''}
   showQuestion(index,autoplay,keepFocus)
 }
 function previousQuestion(){
@@ -386,9 +391,9 @@ function grade(reveal=false){
   if(entry.firstResult===null)entry.firstResult=correct?'correct':reveal?'revealed':'incorrect';
   field.value='';entry.draft='';
   if(correct){
-    entry.solved=true;entry.mask=null;stopAudio();showFeedback('good','正解');renderMode();updateScore();persistSession();focusAnswer();
+    entry.solved=true;state.graded=true;entry.mask=null;stopAudio();showFeedback('good','正解');renderMode();updateScore();persistSession();focusAnswer();
     if(prefs.advanceDelay===0){nextQuestion(true,true);return}
-    advanceEntry=entry;advanceTimer=setTimeout(()=>{if(currentEntry()===entry){$('answer').value='';nextQuestion(true,document.activeElement===field)}},prefs.advanceDelay);return
+    advanceEntry=entry;advanceTimer=setTimeout(()=>{if(currentEntry()===entry){nextQuestion(true,document.activeElement===field,true)}},prefs.advanceDelay);return
   }
   if(!reveal){entry.wrongCount++;let i=0;entry.mask=Array.from(entry.text,c=>{const match=c===input[i++];return c===' '?null:match}).filter(v=>v!==null)}
   if(reveal||entry.wrongCount>=3)entry.revealed=true;

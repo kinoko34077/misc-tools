@@ -339,6 +339,45 @@ try{
  for(let k=0;k<2;k++)assert.equal(new Set(lenDraws.slice(k*20,(k+1)*20)).size,20,'random length cycle');
  assert.notEqual(lenDraws[19],lenDraws[20]);
  console.log('coverage audit: 50 unique reference/grade codes, 12 full character cycles, 6 eligible phrase masks, 9 word lengths, preserved cycle on reload/pool switch, 2 length cycles PASS');
+
+ // Correct feedback: all modes show aligned Morse/answer pairs during delay;
+ // returning to a solved-only item must still allow an unrevealed retry.
+ await ev('document.querySelector("#practiceTab").click();document.querySelector("#loopEnabled").checked=false;document.querySelector("#loopEnabled").dispatchEvent(new Event("change",{bubbles:true}));');
+ await sel('audioMode','mix');await sel('advanceDelay','700');
+ for(const mode of ['text','audio','both']){
+   await ev('document.querySelector("[data-mode='+mode+']").click()');
+   const correctText=await ev('(()=>{const s=JSON.parse(localStorage.getItem("morse-lab-session-v2"));return s.history[s.index].text})()');
+   const beforeNo=await q();
+   await input('answer',correctText);await ev('document.querySelector("#answerForm").requestSubmit()');
+   assert.equal(await q(),beforeNo);assert.equal(await answer(),correctText);
+   assert(await ev('(()=>{const m=document.querySelector("#morse");return !m.hidden&&!m.classList.contains("answer-only")&&[...m.querySelectorAll(".morse-pair")].every(p=>p.querySelector(".symbol-group")&&p.querySelector(".solution-char")&&getComputedStyle(p.querySelector(".symbol-group")).display!=="none")})()'),'correct pairs visible in '+mode);
+   assert.equal(await ev('document.querySelector("#feedback").textContent'),'正解');
+   await input('answer','NEXT DRAFT');await sleep(800);
+   assert.notEqual(await q(),beforeNo);assert.equal(await ev('document.querySelector("#answer").value'),'NEXT DRAFT');
+   await ev('document.querySelector("#previous").click()');
+   assert.equal(await q(),beforeNo);
+   assert.equal(await ev('document.querySelectorAll("#morse .solution-char").length'),0);
+   assert.equal(await ev('document.querySelector("#morse").hidden'),mode==='audio');
+   await ev('document.querySelector("#next").click()');
+   assert.equal(await ev('document.querySelector("#answer").value'),'NEXT DRAFT');
+ }
+ // Pending start must be cancellable before the audio resume promise settles.
+ await ev('document.querySelector("#stop").click();document.querySelector("[data-mode=text]").click()');
+ const beforeOsc=await ev('window.__audioProbe.osc');
+ await ev('window.__resumeOriginal=AudioContext.prototype.resume;AudioContext.prototype.resume=function(){return new Promise(resolve=>window.__resumeResolve=resolve)};document.querySelector("#play").click()');
+ assert.equal(await ev('document.querySelector("#stop").disabled'),false);
+ await ev('document.querySelector("#stop").click();window.__resumeResolve();AudioContext.prototype.resume=window.__resumeOriginal');
+ await sleep(100);assert.equal(await ev('window.__audioProbe.osc'),beforeOsc);
+ assert(await ev('document.querySelector("#stop").disabled'));
+ // Restore normalized fixed length, while refusing invalid question text.
+ await ev('(()=>{const k="morse-lab-session-v2",s=JSON.parse(localStorage.getItem(k));s.config.category="words";s.config.types=["letters"];s.config.lengthByCategory.words="03";s.history=[{text:"   ",draft:"",firstResult:null}];s.index=0;localStorage.setItem(k,JSON.stringify(s));})()');
+ // A pagehide handler writes current memory, so inject the fixture before the new document initializes.
+ const corruptRestore=await send('Page.addScriptToEvaluateOnNewDocument',{source:'try{const k="morse-lab-session-v2",s=JSON.parse(localStorage.getItem(k));s.config.category="words";s.config.types=["letters"];s.config.lengthByCategory.words="03";s.history=[{text:"   ",draft:"",firstResult:null}];s.index=0;localStorage.setItem(k,JSON.stringify(s))}catch{}'});
+ await send('Page.reload');for(let i=0;i<60;i++){if(await ev('document.querySelector("#morse")?.children.length>0').catch(()=>false))break;await sleep(100)}
+ await send('Page.removeScriptToEvaluateOnNewDocument',{identifier:corruptRestore.identifier});
+ assert.equal(await ev('document.querySelector("#length").value'),'3');
+ assert.equal(await ev('document.querySelectorAll("#morse .morse-token").length'),3);
+ console.log('correct feedback in all output modes, draft carry, unrevealed retry, pending audio cancellation, canonical restore: PASS');
  assert.equal(errors.length,0,errors.join('\n'));
  console.log(JSON.stringify({pass:true,layouts,randomLengths:[...lengths].sort((a,b)=>a-b),wordLengths:[...wordLengths].sort((a,b)=>a-b),checkboxMasks:7,volumePersistence:true,tabDraftPersistence:true,audioOscillatorAndMasterGain:true,errors},null,2));
 }finally{ws?.close();chrome.kill();await sleep(200);try{rmSync(profile,{recursive:true,force:true})}catch{}}

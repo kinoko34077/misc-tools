@@ -149,21 +149,22 @@ try{
  const phrases=JSON.parse(phraseSource.match(/const PHRASES=(\[.*?\]);/)[1]);assert(phrases.length>=200&&new Set(phrases).size===phrases.length);
  await ev('(()=>{for(const e of document.querySelectorAll("#types input"))if(!e.checked)e.click()})()');
  await sel('category','phrases');
- let prior='';
- // First consume a known phrase so filtering is deterministic.
- await ev('Math.random=()=>0;if(document.querySelector("#next").disabled)document.querySelector("#reveal").click();document.querySelector("#next").click();document.querySelector("#reveal").click()');prior=await answer();
+ // Deterministic draw, exhaustive cycle plus geometry on the original and longest examples.
  let phraseCases=0;
- for(const phrase of [...new Set([...phrases.slice(0,30),...phrases.toSorted((a,b)=>b.length-a.length).slice(0,20)])]){
-   if(phrase===prior){await ev('Math.random=()=>0;if(document.querySelector("#next").disabled)document.querySelector("#reveal").click();document.querySelector("#next").click();document.querySelector("#reveal").click()');prior=await answer()}
-   const choices=phrases.filter(x=>x!==prior),i=choices.indexOf(phrase);assert(i>=0);
-   await ev('Math.random=()=>'+((i+.5)/choices.length)+';if(document.querySelector("#next").disabled)document.querySelector("#reveal").click();document.querySelector("#next").click();document.querySelector("#reveal").click()');
-   assert.equal(await answer(),phrase);prior=phrase;
+ const geometrySamples=new Set([...phrases.slice(0,30),...phrases.toSorted((a,b)=>b.length-a.length).slice(0,20)]);
+ const seenPhrases=new Set();
+ await ev('Math.random=()=>0');
+ for(let i=0;i<phrases.length;i++){
+   await ev('if(document.querySelector("#next").disabled)document.querySelector("#reveal").click();document.querySelector("#next").click();document.querySelector("#reveal").click()');
+   const phrase=await answer();assert(phrases.includes(phrase)&&!seenPhrases.has(phrase),'phrase cycle repeat or unknown: '+phrase);seenPhrases.add(phrase);
+   if(!geometrySamples.has(phrase))continue;
    for(const [w,h,m] of [[320,568,true],[360,640,true],[390,700,true],[844,390,true],[1280,720,false]]){
      await viewport(w,h,m);
      const geo=await ev('(()=>{const host=document.querySelector("#morse"),signal=document.querySelector(".signal").getBoundingClientRect(),actions=document.querySelector(".actions").getBoundingClientRect(),tokens=[...host.querySelectorAll(".morse-token")],bounds=tokens.map(x=>x.getBoundingClientRect()),seps=[...host.querySelectorAll(".word-sep")];return {count:tokens.length,seps:seps.length,attached:seps.every(x=>x.nextElementSibling?.classList.contains("morse-pair")&&Math.abs(x.getBoundingClientRect().top-x.nextElementSibling.getBoundingClientRect().top)<25),inside:bounds.every(r=>r.left>=signal.left&&r.right<=signal.right&&r.top>=signal.top&&r.bottom<=signal.bottom),overlap:signal.bottom>actions.top,horizontal:document.documentElement.scrollWidth>innerWidth}})()');
      assert.equal(geo.count,phrase.replaceAll(' ','').length);assert.equal(geo.seps,phrase.split(' ').length-1);assert(geo.attached&&geo.inside&&!geo.overlap&&!geo.horizontal,JSON.stringify({phrase,w,h,geo}));phraseCases++;
    }
  }
+ assert.equal(seenPhrases.size,phrases.length);
  await ev('Math.random=window.__originalRandom||Math.random');
  await sel('category','auto');await sel('length','10');await ev('if(document.querySelector("#next").disabled)document.querySelector("#reveal").click();document.querySelector("#next").click()');
  console.log('word bank, no-repeat cycle and bounded random lengths:',JSON.stringify({bank,cycle,wordRange:sampled.length,characterRange:strings.length}));
@@ -290,6 +291,54 @@ try{
  await click('#next');await click('#previous');await sleep(120);await click('#stop');const resumed=await ev('JSON.parse(localStorage.getItem("morse-lab-session-v2"))');assert(resumed.history[resumed.index].position>saved.history[saved.index].position);
  await click('#play');await sleep(100);await click('#stop');const restarted=await ev('JSON.parse(localStorage.getItem("morse-lab-session-v2"))');assert(restarted.history[restarted.index].position<resumed.history[resumed.index].position);
  console.log('persisted settings/history, loops and playback resume: PASS');
+
+ // Exhaustive source-to-UI coverage audit. Known ITU ASCII entries and the documented ! extension.
+ const expected={A:'.-',B:'-...',C:'-.-.',D:'-..',E:'.',F:'..-.',G:'--.',H:'....',I:'..',J:'.---',K:'-.-',L:'.-..',M:'--',N:'-.',O:'---',P:'.--.',Q:'--.-',R:'.-.',S:'...',T:'-',U:'..-',V:'...-',W:'.--',X:'-..-',Y:'-.--',Z:'--..','0':'-----','1':'.----','2':'..---','3':'...--','4':'....-','5':'.....','6':'-....','7':'--...','8':'---..','9':'----.','.':'.-.-.-',',':'--..--',':':'---...','?':'..--..',"'":'.----.','-':'-....-','/':'-..-.','(':'-.--.',')':'-.--.-','"':'.-..-.','=':'-...-','+':'.-.-.','@':'.--.-.','!':'-.-.--'};
+ const refMap=await ev('Object.fromEntries([...document.querySelectorAll("#referenceGrid .ref")].map(b=>[b.firstElementChild.textContent,b.lastElementChild.textContent.replaceAll("・",".").replaceAll("―","-")]))');
+ assert.deepEqual(refMap,expected);assert.equal(new Set(Object.values(refMap)).size,50);
+ const groups=['ABCDEFGHIJKLMNOPQRSTUVWXYZ','0123456789',".,:?'-/()\"=+@!"];
+ const poolFor=mask=>groups.flatMap((g,i)=>mask&(1<<i)?[...g]:[]);
+ for(let mask=1;mask<8;mask++){
+  const pool=poolFor(mask),eligible=phrases.filter(p=>[...p].every(c=>c===' '||pool.includes(c)));
+  if(mask===4){assert.equal(eligible.length,0);continue}
+  assert(eligible.length>0&&pool.every(c=>eligible.some(p=>p.includes(c))),'phrase data coverage mask '+mask);
+ }
+ const wordCoverage=await ev('import("./word-bank.mjs").then(({WORDS})=>Array.from({length:9},(_,i)=>[..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"].every(c=>WORDS.some(w=>w.length===i+3&&w.includes(c)))))');
+ assert(wordCoverage.every(Boolean),'every letter appears at each supported word length');
+ // Clean session for real generation/grade cycles; no modification of application internals.
+ const clearCycle=await send('Page.addScriptToEvaluateOnNewDocument',{source:'try{localStorage.removeItem("morse-lab-session-v2")}catch{}'});
+ await send('Page.reload');for(let i=0;i<60;i++){if(await ev('document.querySelector("#morse")?.children.length>0').catch(()=>false))break;await sleep(100)}
+ await send('Page.removeScriptToEvaluateOnNewDocument',{identifier:clearCycle.identifier});
+ await ev('document.querySelector("#advanceDelay").value="0";document.querySelector("#advanceDelay").dispatchEvent(new Event("change",{bubbles:true}));Math.random=()=>0;document.querySelector("#reveal").click()');
+ const switchMask=async mask=>ev('(()=>{const cs=[...document.querySelectorAll("#types input")];for(let i=0;i<3;i++)if(('+mask+'>>i)&1)if(!cs[i].checked)cs[i].click();for(let i=0;i<3;i++)if(!(('+mask+'>>i)&1))if(cs[i].checked)cs[i].click()})()');
+ const actualDecode='(()=>{const map=Object.fromEntries([...document.querySelectorAll("#referenceGrid .ref")].map(b=>[b.lastElementChild.textContent,b.firstElementChild.textContent]));return [...document.querySelectorAll("#morse .morse-token")].map(t=>(t.querySelector(".word-sep")?" ":"")+map[t.querySelector(".symbol-group").textContent]).join("")})()';
+ const nextReveal='if(document.querySelector("#next").disabled)document.querySelector("#reveal").click();document.querySelector("#next").click();';
+ let charCycles=0,gradedSymbols=new Set();
+ for(let mask=2;mask<8;mask++){
+  const pool=poolFor(mask);
+  await switchMask(mask);await sel('category','auto');await sel('length','1');
+  await ev(nextReveal);
+  const draws=await ev('(()=>{const out=[];for(let i=0;i<'+(pool.length*2)+';i++){const c='+actualDecode+';out.push(c);const f=document.querySelector("#answer");f.value=c==="-"?"−":c;document.querySelector("#answerForm").requestSubmit();}return out})()');
+  assert.equal(draws.length,pool.length*2);
+  for(let k=0;k<2;k++)assert.deepEqual([...new Set(draws.slice(k*pool.length,(k+1)*pool.length))].sort(),[...pool].sort(),'full character cycle mask '+mask);
+  assert.notEqual(draws[pool.length-1],draws[pool.length],'cycle boundary');
+  draws.forEach(c=>gradedSymbols.add(c));charCycles+=2;
+ }
+ assert.equal(gradedSymbols.size,50);assert(await ev('(()=>{const s=JSON.parse(localStorage.getItem("morse-lab-session-v2"));return s.history.slice(1).filter(e=>e.solved).length>250&&s.history.filter(e=>e.text==="-"&&e.solved).length>0})()'),'hyphen/minus normalization and all correct grades');
+ // Persistence across a reload and switching pools: current question and cycle progress stay intact.
+ await switchMask(4);await sel('length','3');await ev(nextReveal);
+ const before=await ev('JSON.parse(localStorage.getItem("morse-lab-session-v2"))');
+ const poolKey='characters:symbols';
+ const beforeCycle=before.drawCycles.find(([key])=>key===poolKey)[1];
+ await switchMask(2);await sel('length','1');await ev(nextReveal);
+ await send('Page.reload');for(let i=0;i<60;i++){if(await ev('document.querySelector("#morse")?.children.length>0').catch(()=>false))break;await sleep(100)}
+ const after=await ev('JSON.parse(localStorage.getItem("morse-lab-session-v2"))');
+ assert.deepEqual(after.drawCycles.find(([key])=>key===poolKey)[1],beforeCycle);
+ await switchMask(4);await sel('length','random');await sel('lengthMin','1');await sel('lengthMax','20');
+ const lenDraws=await ev('(()=>{const out=[];for(let i=0;i<40;i++){'+nextReveal+'out.push(document.querySelectorAll("#morse .morse-token").length)}return out})()');
+ for(let k=0;k<2;k++)assert.equal(new Set(lenDraws.slice(k*20,(k+1)*20)).size,20,'random length cycle');
+ assert.notEqual(lenDraws[19],lenDraws[20]);
+ console.log('coverage audit: 50 unique reference/grade codes, 12 full character cycles, 6 eligible phrase masks, 9 word lengths, preserved cycle on reload/pool switch, 2 length cycles PASS');
  assert.equal(errors.length,0,errors.join('\n'));
  console.log(JSON.stringify({pass:true,layouts,randomLengths:[...lengths].sort((a,b)=>a-b),wordLengths:[...wordLengths].sort((a,b)=>a-b),checkboxMasks:7,volumePersistence:true,tabDraftPersistence:true,audioOscillatorAndMasterGain:true,errors},null,2));
 }finally{ws?.close();chrome.kill();await sleep(200);try{rmSync(profile,{recursive:true,force:true})}catch{}}

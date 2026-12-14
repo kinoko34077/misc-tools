@@ -62,7 +62,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .reference-grid .ref{height:28px;min-height:28px;grid-template-columns:18px minmax(0,1fr);gap:2px;padding:2px 1px}
 .reference-grid .ref b{font-size:13px}.reference-grid .ref span{font-size:14px;letter-spacing:-.03em}
 .ref-numbers,.ref-symbols{min-width:0}
-@media(max-width:370px){.controls.panel{grid-template-columns:minmax(44px,.8fr) minmax(66px,1.2fr) minmax(48px,.95fr) minmax(48px,.9fr);row-gap:7px}.controls .speed-group{grid-column:1/-1;border-left:0;border-top:1px solid var(--line);padding-top:6px;display:grid;grid-template-columns:auto 1fr auto;align-items:center}.controls .speed-group #speed{grid-column:2;grid-row:1}.controls .speed-group #speedValue{grid-column:3;grid-row:1}.controls .control-group{padding-left:4px;padding-right:4px}.reference-grid .ref span{font-size:13px}}
+@media(max-width:370px){.controls.panel{grid-template-columns:minmax(40px,.8fr) minmax(57px,1.15fr) minmax(44px,.9fr) minmax(44px,.9fr) minmax(54px,1.15fr);padding:7px 3px}.controls .control-group{padding-left:3px;padding-right:3px}.control-group #category{font-size:11px}.control-group #speedValue{font-size:10px}.reference-grid .ref span{font-size:13px}}
 </style>
 </head>
 <body><main>
@@ -80,7 +80,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 </section>
 <div class="panel controls" aria-label="出題設定">
 <div class="control-group"><span id="modeLabel" class="label">出力</span><div class="seg" id="modes" role="group" aria-labelledby="modeLabel"><button type="button" data-mode="text" aria-label="表記" data-tip="表記" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/></svg></button><button type="button" data-mode="audio" aria-label="音声" data-tip="音声" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4zM16 9q4 3 0 6M19 6q7 6 0 12"/></svg></button><button type="button" data-mode="both" aria-label="表記と音声" data-tip="表記と音声" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7s3-4 8-4 8 4 8 4-3 4-8 4-8-4-8-4Z"/><circle cx="10" cy="7" r="1.5"/><path d="M9 16h3l4-3v9l-4-3H9zM19 15q3 2 0 5"/></svg></button></div></div>
-<div class="control-group"><label for="category">形式</label><select id="category" aria-label="形式"><option value="auto">自動</option><option value="phrases">短文・通信文</option></select></div>
+<div class="control-group"><label for="category">形式</label><select id="category" aria-label="形式"><option value="auto">英単語</option><option value="phrases" title="短文・通信文">短文</option></select></div>
 <div class="control-group" id="characterSetting"><span class="label" id="typesLabel">文字種</span><div class="types" id="types" role="group" aria-labelledby="typesLabel"><label data-tip="英字"><input type="checkbox" value="letters" aria-label="英字" checked><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m4 19 6-14 6 14M6.5 13h7M19 9v10"/></svg></label><label data-tip="数字"><input type="checkbox" value="numbers" aria-label="数字"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8l3-3v14M3 19h8M13 8q0-3 4-3 4 0 4 3 0 3-8 11h8"/></svg></label><label data-tip="記号"><input type="checkbox" value="symbols" aria-label="記号"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m7 4-2 16M14 4l-2 16M3 10h14M2 15h14M20 5v8M20 18h.01"/></svg></label></div></div>
 <div class="control-group" id="lengthSetting"><label for="length">文字数</label><select id="length"></select></div>
 <div class="control-group speed-group"><label for="speed">速度</label><output id="speedValue" for="speed">12 WPM</output><input type="range" id="speed" min="1" max="100" step="1" value="12"></div>
@@ -369,6 +369,7 @@ function syncFormats(){
   const allowed=availableFormats(state.types);
   if(state.category!=='phrases'||!allowed.phrases)state.category=allowed.words?'words':'characters';
   $('category').querySelector('[value="phrases"]').disabled=!allowed.phrases;
+  $('category').querySelector('[value="auto"]').textContent=allowed.words?'英単語':'文字列';
   $('category').value=state.category==='phrases'?'phrases':'auto';
   $('category').title=state.category==='words'?'英単語':state.category==='characters'?'任意文字列':'短文・通信文';
   setLengths()

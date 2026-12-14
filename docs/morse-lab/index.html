@@ -43,6 +43,26 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .ref-sort{display:flex;align-items:center;gap:8px;flex:1}.ref-sort select{font-size:16px;min-width:0;flex:1;min-height:38px}.reference-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.ref-section{min-width:0}.ref-letters{grid-column:1/-1}.ref-section h3{font-size:12px;color:var(--muted);margin:4px 0 2px}.ref-list{display:grid;grid-template-columns:minmax(0,1fr)}.ref-letters .ref-list{grid-auto-flow:column;grid-template-columns:none;grid-template-rows:repeat(var(--ref-rows,13),minmax(30px,auto));grid-auto-columns:minmax(0,1fr);column-gap:4px}.reference-grid .ref{min-height:32px;grid-template-columns:24px minmax(0,1fr);gap:3px;padding:3px 2px}.reference-grid .ref b{font-size:14px}.reference-grid .ref span{font-size:15px;letter-spacing:0}.reference-grid .ref:last-child{border-bottom:1px solid var(--line)}.ref-numbers,.ref-symbols{border-top:1px solid var(--line)}.setting-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0}.unit-input{display:flex;align-items:center;gap:4px}.unit-input input{width:90px;min-height:36px;font-size:16px;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:5px 7px}.setting-row input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
 @media(min-width:700px){.reference-grid{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr)}.ref-letters{grid-column:auto}.ref-numbers,.ref-symbols{border-top:0;border-left:1px solid var(--line);padding-left:8px}}
 @media(max-width:360px){.signal .morse-token{margin:1px 3px}.signal .morse-pair{padding:2px 3px}.reference-grid .ref span{font-size:14px}}
+/* v0.6.1: each setting is a vertical group, adjacent groups divided horizontally. */
+.controls.panel{display:grid;grid-template-columns:minmax(44px,.8fr) minmax(74px,1.3fr) minmax(55px,1fr) minmax(54px,.95fr) minmax(64px,1.2fr);gap:0;padding:8px 4px;align-items:stretch}
+.controls .control-group{display:flex;flex-direction:column;align-items:stretch;gap:5px;min-width:0;padding:0 6px;border-left:1px solid var(--line)}
+.controls .control-group:first-child{border-left:0}
+.control-group>label,.control-group>.label{font-size:11px;font-weight:700;color:var(--muted);min-width:0;white-space:nowrap;text-align:center}
+.control-group>select{font-size:16px;min-width:0;width:100%;padding:3px 2px;min-height:34px;text-align:center}
+.control-group #category{font-size:12px}
+.control-group #modes,.control-group #types{display:flex;flex-direction:column;gap:3px;flex:0 0 auto;min-width:0}
+.control-group #modes button,.control-group #types label{display:flex;align-items:center;justify-content:center;min-height:32px;min-width:0;gap:3px;padding:3px 2px;flex:0 0 auto;border-radius:6px;touch-action:manipulation}
+.control-group svg{width:19px;height:19px;flex:none}
+.control-group #types input{width:12px;height:12px;flex:none}
+.control-group #speedValue{text-align:center;min-width:0;font-size:11px}
+.control-group #speed{min-width:0;width:100%;margin:0;accent-color:var(--accent)}
+#controlTooltip{position:fixed;z-index:20;pointer-events:none;max-width:calc(100vw - 16px);background:var(--text);color:var(--surface);border-radius:6px;font-size:12px;line-height:1.3;padding:5px 8px;white-space:nowrap}
+#randomRange .setting-row>label{white-space:nowrap;font-size:13px}#randomRange select{font-size:16px;min-height:38px}
+.ref-letters .ref-list{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-rows:repeat(13,28px);grid-template-columns:repeat(2,minmax(0,1fr));column-gap:4px}
+.reference-grid .ref{height:28px;min-height:28px;grid-template-columns:18px minmax(0,1fr);gap:2px;padding:2px 1px}
+.reference-grid .ref b{font-size:13px}.reference-grid .ref span{font-size:14px;letter-spacing:-.03em}
+.ref-numbers,.ref-symbols{min-width:0}
+@media(max-width:370px){.controls.panel{grid-template-columns:minmax(40px,.8fr) minmax(57px,1.15fr) minmax(44px,.9fr) minmax(44px,.9fr) minmax(54px,1.15fr);padding:7px 3px}.controls .control-group{padding-left:3px;padding-right:3px}.control-group #category{font-size:11px}.control-group #speedValue{font-size:10px}.reference-grid .ref span{font-size:13px}}
 </style>
 </head>
 <body><main>
@@ -59,16 +79,17 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <div class="actions"><button class="transport" id="play" type="button" aria-label="再生" title="再生">▶</button><button class="transport" id="stop" type="button" disabled aria-label="停止" title="停止">■</button><button id="reveal" type="button">正解を見る</button></div>
 </section>
 <div class="panel controls" aria-label="出題設定">
-<div class="row"><span id="modeLabel" class="label">出力</span><div class="seg" id="modes" role="group" aria-labelledby="modeLabel"><button type="button" data-mode="text" aria-pressed="true">表記</button><button type="button" data-mode="audio" aria-pressed="false">音声</button><button type="button" data-mode="both" aria-pressed="false">両方</button></div></div>
-<div class="row"><label for="category">形式</label><select id="category"><option value="words">英単語</option><option value="characters">任意文字列</option><option value="phrases">短文・通信文</option></select></div><div class="row" id="lengthSetting"><label for="length">文字数</label><select id="length"></select></div>
-<div class="row" id="randomRange" hidden><span class="label">範囲</span><div class="field range-length"><select id="lengthMin" aria-label="最小文字数"></select><span aria-hidden="true">〜</span><select id="lengthMax" aria-label="最大文字数"></select></div></div>
-<div class="row" id="characterSetting"><span class="label" id="typesLabel">文字種</span><div class="types" id="types" role="group" aria-labelledby="typesLabel"><label><input type="checkbox" value="letters" checked>英字</label><label><input type="checkbox" value="numbers">数字</label><label><input type="checkbox" value="symbols">記号</label></div></div>
-<div class="row range-row"><label for="speed">速度</label><input type="range" id="speed" min="1" max="100" step="1" value="12"><output id="speedValue" for="speed">12 WPM</output></div>
+<div class="control-group"><span id="modeLabel" class="label">出力</span><div class="seg" id="modes" role="group" aria-labelledby="modeLabel"><button type="button" data-mode="text" aria-label="表記" data-tip="表記" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/></svg></button><button type="button" data-mode="audio" aria-label="音声" data-tip="音声" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4zM16 9q4 3 0 6M19 6q7 6 0 12"/></svg></button><button type="button" data-mode="both" aria-label="表記と音声" data-tip="表記と音声" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7s3-4 8-4 8 4 8 4-3 4-8 4-8-4-8-4Z"/><circle cx="10" cy="7" r="1.5"/><path d="M9 16h3l4-3v9l-4-3H9zM19 15q3 2 0 5"/></svg></button></div></div>
+<div class="control-group"><label for="category">形式</label><select id="category" aria-label="形式"><option value="auto">英単語</option><option value="phrases" title="短文・通信文">短文</option></select></div>
+<div class="control-group" id="characterSetting"><span class="label" id="typesLabel">文字種</span><div class="types" id="types" role="group" aria-labelledby="typesLabel"><label data-tip="英字"><input type="checkbox" value="letters" aria-label="英字" checked><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m4 19 6-14 6 14M6.5 13h7M19 9v10"/></svg></label><label data-tip="数字"><input type="checkbox" value="numbers" aria-label="数字"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8l3-3v14M3 19h8M13 8q0-3 4-3 4 0 4 3 0 3-8 11h8"/></svg></label><label data-tip="記号"><input type="checkbox" value="symbols" aria-label="記号"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m7 4-2 16M14 4l-2 16M3 10h14M2 15h14M20 5v8M20 18h.01"/></svg></label></div></div>
+<div class="control-group" id="lengthSetting"><label for="length">文字数</label><select id="length"></select></div>
+<div class="control-group speed-group"><label for="speed">速度</label><output id="speedValue" for="speed">12 WPM</output><input type="range" id="speed" min="1" max="100" step="1" value="12"></div>
 </div>
+<div id="controlTooltip" role="tooltip" hidden></div>
 </section>
 <section class="reference workspace" id="referencePanel" role="tabpanel" aria-labelledby="referenceTab" hidden>
 <div class="panel"><div class="ref-header"><div class="ref-sort"><label for="refSort">並び順</label><select id="refSort"><option value="dictionary">辞書順</option><option value="length">符号長</option><option value="pattern">短点・長点順</option></select></div><button type="button" class="transport" id="refStop" disabled aria-label="停止" title="停止">■</button></div><div id="referenceGrid" class="reference-grid"></div><div class="audio-status" id="refStatus" role="status"></div></div></section>
-<dialog id="settingsDialog" class="settings-dialog" aria-labelledby="settingsTitle"><div class="dialog-head"><h2 id="settingsTitle">設定</h2><button id="settingsClose" type="button">閉じる</button></div><div class="setting"><span id="themeLabel" class="setting-label">外観</span><div class="seg" id="themeModes" role="group" aria-labelledby="themeLabel"><button type="button" data-theme-mode="system" aria-pressed="true">端末設定</button><button type="button" data-theme-mode="light" aria-pressed="false">ライト</button><button type="button" data-theme-mode="dark" aria-pressed="false">ダーク</button></div></div><div class="setting"><label class="setting-label" for="audioMode">音声</label><select class="mode-select" id="audioMode"><option value="mix">他音源と共存</option><option value="background">バックグラウンド優先</option></select><p class="hint" id="audioModeNote" role="status"></p></div><div class="setting"><div class="range-row"><label for="pitch">音高</label><input type="range" id="pitch" min="300" max="1000" step="25" value="600"><output id="pitchValue" for="pitch">600 Hz</output></div></div><div class="setting"><div class="setting-row"><label for="advanceDelay">次問まで</label><div class="unit-input"><input type="number" id="advanceDelay" min="0" max="3000" step="1" value="300" inputmode="numeric"> ms</div></div><div class="setting-row"><label for="loopEnabled">ループ再生</label><input type="checkbox" id="loopEnabled"></div><div class="setting-row" id="loopWaitRow" hidden><label for="loopWait">ループ間隔</label><div class="unit-input"><input type="number" id="loopWait" min="0" max="10000" step="1" value="500" inputmode="numeric"> ms</div></div></div><details class="technical"><summary>規格・バージョン</summary><p class="hint" id="timing"></p><p class="hint">短点 : 長点 = 1 : 3 ／ 符号内・文字間・単語間 = 1 : 3 : 7</p><p class="hint"><a href="https://www.itu.int/rec/R-REC-M.1677-1-200910-I" target="_blank" rel="noopener noreferrer">ITU-R M.1677-1</a> ・ v0.6.0</p><p class="hint"><a href="./WORD_BANK_NOTICE.md" target="_blank" rel="noopener noreferrer">英単語データ出典</a></p></details></dialog>
+<dialog id="settingsDialog" class="settings-dialog" aria-labelledby="settingsTitle"><div class="dialog-head"><h2 id="settingsTitle">設定</h2><button id="settingsClose" type="button">閉じる</button></div><div class="setting"><span id="themeLabel" class="setting-label">外観</span><div class="seg" id="themeModes" role="group" aria-labelledby="themeLabel"><button type="button" data-theme-mode="system" aria-pressed="true">端末設定</button><button type="button" data-theme-mode="light" aria-pressed="false">ライト</button><button type="button" data-theme-mode="dark" aria-pressed="false">ダーク</button></div></div><div class="setting"><label class="setting-label" for="audioMode">音声</label><select class="mode-select" id="audioMode"><option value="mix">他音源と共存</option><option value="background">バックグラウンド優先</option></select><p class="hint" id="audioModeNote" role="status"></p></div><div class="setting"><div class="range-row"><label for="pitch">音高</label><input type="range" id="pitch" min="300" max="1000" step="25" value="600"><output id="pitchValue" for="pitch">600 Hz</output></div></div><div class="setting"><div class="setting-row"><label for="advanceDelay">次問まで</label><div class="unit-input"><input type="number" id="advanceDelay" min="0" max="3000" step="1" value="300" inputmode="numeric"> ms</div></div><div class="setting-row"><label for="loopEnabled">ループ再生</label><input type="checkbox" id="loopEnabled"></div><div class="setting-row" id="loopWaitRow" hidden><label for="loopWait">ループ間隔</label><div class="unit-input"><input type="number" id="loopWait" min="0" max="10000" step="1" value="500" inputmode="numeric"> ms</div></div></div><div class="setting" id="randomRange"><span class="setting-label">ランダム文字数範囲</span><div class="setting-row"><label for="wordLengthMin">英単語</label><div class="field range-length"><select id="wordLengthMin" aria-label="英単語の最小文字数"></select><span>〜</span><select id="wordLengthMax" aria-label="英単語の最大文字数"></select></div></div><div class="setting-row"><label for="lengthMin">任意文字列</label><div class="field range-length"><select id="lengthMin" aria-label="任意文字列の最小文字数"></select><span>〜</span><select id="lengthMax" aria-label="任意文字列の最大文字数"></select></div></div></div><details class="technical"><summary>規格・バージョン</summary><p class="hint" id="timing"></p><p class="hint">短点 : 長点 = 1 : 3 ／ 符号内・文字間・単語間 = 1 : 3 : 7</p><p class="hint"><a href="https://www.itu.int/rec/R-REC-M.1677-1-200910-I" target="_blank" rel="noopener noreferrer">ITU-R M.1677-1</a> ・ v0.6.1</p><p class="hint"><a href="./WORD_BANK_NOTICE.md" target="_blank" rel="noopener noreferrer">英単語データ出典</a></p></details></dialog>
 </main>
 <script type="module">
 import {createAudioOutputLevel,validateOutputLevel} from './vendor/audio-output-level.mjs';
@@ -344,29 +365,39 @@ function grade(reveal=false){
   if(reveal||entry.wrongCount>=3)entry.revealed=true;
   state.graded=entry.revealed;showFeedback(reveal?'solution':'bad',reveal?'正解：':entry.revealed?'不正解・正解：':'不正解');renderMode();updateScore();persistSession();if(!reveal)focusAnswer()
 }
-function syncFormats(){const allowed=availableFormats(state.types);for(const o of $('category').options)o.disabled=!allowed[o.value];if(!allowed[state.category])state.category='characters';$('category').value=state.category;setLengths()}
+function syncFormats(){
+  const allowed=availableFormats(state.types);
+  if(state.category!=='phrases'||!allowed.phrases)state.category=allowed.words?'words':'characters';
+  $('category').querySelector('[value="phrases"]').disabled=!allowed.phrases;
+  $('category').querySelector('[value="auto"]').textContent=allowed.words?'英単語':'文字列';
+  $('category').value=state.category==='phrases'?'phrases':'auto';
+  $('category').title=state.category==='words'?'英単語':state.category==='characters'?'任意文字列':'短文・通信文';
+  setLengths()
+}
 function setLengths(){
   const select=$('length'),category=state.category,phrase=category==='phrases';
-  $('lengthSetting').hidden=phrase;$('randomRange').hidden=phrase||state.lengthByCategory[category]!=='random';if(phrase)return;
-  const sizes=allowedLengths(category);
-  const sizeOptions=sizes.map(n=>[String(n),n+' 文字']);
+  $('lengthSetting').hidden=phrase;
   const fill=(el,options,value)=>{el.replaceChildren(...options.map(([value,label])=>new Option(label,value)));el.value=String(value)};
-  fill(select,[['random','ランダム'],...sizeOptions],state.lengthByCategory[category]);
-  fill($('lengthMin'),sizeOptions,state.rangeByCategory[category][0]);
-  fill($('lengthMax'),sizeOptions,state.rangeByCategory[category][1]);
+  if(!phrase){const sizes=allowedLengths(category);fill(select,[['random','乱数'],...sizes.map(n=>[String(n),String(n)])],state.lengthByCategory[category])}
+  for(const [key,min,max] of [['words','wordLengthMin','wordLengthMax'],['characters','lengthMin','lengthMax']]){
+    const options=allowedLengths(key).map(n=>[String(n),String(n)]);
+    fill($(min),options,state.rangeByCategory[key][0]);fill($(max),options,state.rangeByCategory[key][1])
+  }
 }
-function changeRange(index,value){
-  const bounds=state.rangeByCategory[state.category];
-  if(!bounds||!allowedLengths(state.category).includes(value))return;
-  bounds[index]=value;
-  if(bounds[0]>bounds[1])bounds[1-index]=value;
-  $('lengthMin').value=String(bounds[0]);$('lengthMax').value=String(bounds[1]);markPending()
+function changeRange(category,index,value){
+  const bounds=state.rangeByCategory[category];
+  if(!bounds||!allowedLengths(category).includes(value))return;
+  bounds[index]=value;if(bounds[0]>bounds[1])bounds[1-index]=value;
+  setLengths();markPending()
 }
 $('modes').addEventListener('click',e=>{const b=e.target.closest('button[data-mode]');if(!b||b.dataset.mode===state.mode)return;stopAudio();state.mode=b.dataset.mode;renderMode();persistSession();if(state.mode!=='text'&&!state.graded)play(state.question)});
-$('category').addEventListener('change',()=>{const value=$('category').value;if(availableFormats(state.types)[value])state.category=value;syncFormats();markPending()});
-$('length').addEventListener('change',()=>{state.lengthByCategory[state.category]=$('length').value;$('randomRange').hidden=$('length').value!=='random';markPending()});
-$('lengthMin').addEventListener('change',()=>changeRange(0,Number($('lengthMin').value)));
-$('lengthMax').addEventListener('change',()=>changeRange(1,Number($('lengthMax').value)));
+$('category').addEventListener('change',()=>{state.category=$('category').value==='phrases'?'phrases':availableFormats(state.types).words?'words':'characters';syncFormats();markPending()});
+$('length').addEventListener('change',()=>{state.lengthByCategory[state.category]=$('length').value;markPending()});
+for(const [key,min,max] of [['words','wordLengthMin','wordLengthMax'],['characters','lengthMin','lengthMax']]){
+ $(min).addEventListener('change',()=>changeRange(key,0,Number($(min).value)));
+ $(max).addEventListener('change',()=>changeRange(key,1,Number($(max).value)))
+}
+
 $('types').addEventListener('change',e=>{const selected=[...$('types').querySelectorAll('input:checked')].map(x=>x.value);if(!selected.length){e.target.checked=true;$('settingNote').textContent='文字種は1種類以上選択してください';return}state.types=selected;syncFormats();markPending()});
 $('play').addEventListener('click',()=>play(state.question));$('stop').addEventListener('click',stopAudio);$('refStop').addEventListener('click',stopAudio);$('next').addEventListener('click',()=>nextQuestion(true));$('previous').addEventListener('click',previousQuestion);$('reveal').addEventListener('click',()=>grade(true));
 // Retain the actual focused input across touch/pointer activation; never disable or replace it.
@@ -399,11 +430,21 @@ function renderReference(){
 }
 function layoutReference(){
  const letters=document.querySelector('.ref-list[data-group="letters"]');if(!letters||$('referencePanel').hidden)return;
- const width=letters.clientWidth||innerWidth-28,available=Math.max(120,innerHeight-180),rows=Math.max(4,Math.floor(available/32)),maxCols=Math.max(1,Math.floor(width/98)),cols=Math.min(maxCols,Math.max(1,Math.ceil(26/rows)));
- letters.style.setProperty('--ref-rows',String(Math.ceil(26/cols)))
+ const width=letters.getBoundingClientRect().width;if(width<=0)return;
+ const wide=matchMedia('(min-width:700px)').matches;
+ const rowHeight=28,gap=4,minCol=78;
+ const maxCols=Math.max(1,Math.floor((width+gap)/(minCol+gap)));
+ const extra=wide?0:document.querySelector('.ref-symbols').getBoundingClientRect().height+12;
+ const top=letters.getBoundingClientRect().top,available=Math.max(rowHeight,innerHeight-top-extra-10);
+ const desired=Math.ceil(26/Math.max(1,Math.floor(available/rowHeight)));
+ const cols=Math.min(maxCols,Math.max(Math.min(2,maxCols),desired));
+ const rows=Math.ceil(26/cols),actualCols=Math.ceil(26/rows);
+ letters.style.gridTemplateRows='repeat('+rows+', '+rowHeight+'px)';
+ letters.style.gridTemplateColumns='repeat('+actualCols+', minmax(0,1fr))'
 }
 $('refSort').addEventListener('change',()=>{state.refSort=$('refSort').value;renderReference();persistSession()});
 window.addEventListener('resize',layoutReference);
+if(typeof ResizeObserver==='function')new ResizeObserver(layoutReference).observe($('referencePanel'));
 function switchTab(tab){if(tab===state.tab)return;cancelAdvance();saveDraft();stopAudio();state.tab=tab;for(const name of ['practice','reference']){const selected=name===tab;$(name+'Tab').setAttribute('aria-selected',String(selected));$(name+'Tab').tabIndex=selected?0:-1;$(name+'Panel').hidden=!selected}if(tab==='reference')layoutReference();persistSession()}
 for(const tab of ['practice','reference']){$(tab+'Tab').addEventListener('click',()=>switchTab(tab));$(tab+'Tab').addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const next=e.key==='Home'?'practice':e.key==='End'?'reference':tab==='practice'?'reference':'practice';switchTab(next);$(next+'Tab').focus()})}
 $('settingsOpen').addEventListener('click',()=>{cancelAdvance();$('settingsDialog').showModal()});$('settingsClose').addEventListener('click',()=>$('settingsDialog').close());
@@ -415,6 +456,29 @@ if(questionHistory.length){showQuestion(questionIndex);if(state.settingsPending)
 let draftTimer=null; $('answer').addEventListener('input',()=>{saveDraft();clearTimeout(draftTimer);draftTimer=setTimeout(persistSession,120)});
 window.addEventListener('pagehide',()=>{saveDraft();capturePosition();persistSession()});
 const controls=document.querySelector('.controls'),vv=window.visualViewport;
+const tooltip=$('controlTooltip');
+let tipTimer=null,pressedTip=null,longTip=null,tipOrigin=null,tipHideTimer=null;
+function hideTip(){clearTimeout(tipTimer);clearTimeout(tipHideTimer);tooltip.hidden=true}
+function showTip(el){
+ tooltip.textContent=el.dataset.tip;tooltip.hidden=false;
+ const r=el.getBoundingClientRect(),t=tooltip.getBoundingClientRect();
+ tooltip.style.left=Math.max(8,Math.min(innerWidth-t.width-8,r.left+(r.width-t.width)/2))+'px';
+ tooltip.style.top=(r.top>=t.height+8?r.top-t.height-5:r.bottom+5)+'px'
+}
+for(const el of controls.querySelectorAll('[data-tip]')){
+ el.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')showTip(el)});
+ el.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')hideTip()});
+ el.addEventListener('focusin',()=>showTip(el));el.addEventListener('focusout',hideTip);
+ el.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='mouse')return;
+  hideTip();pressedTip=el;longTip=null;tipOrigin={x:e.clientX,y:e.clientY};tipTimer=setTimeout(()=>{if(pressedTip===el){longTip=el;showTip(el)}},500)
+ });
+ el.addEventListener('contextmenu',e=>{e.preventDefault();longTip=el;showTip(el)})
+}
+document.addEventListener('pointermove',e=>{if(pressedTip&&tipOrigin&&Math.hypot(e.clientX-tipOrigin.x,e.clientY-tipOrigin.y)>12){clearTimeout(tipTimer);pressedTip=null;hideTip()}});
+for(const event of ['pointerup','pointercancel'])document.addEventListener(event,()=>{clearTimeout(tipTimer);pressedTip=null;if(longTip)tipHideTimer=setTimeout(()=>{longTip=null;hideTip()},1800)});
+controls.addEventListener('click',e=>{if(longTip&&longTip.contains(e.target)){e.preventDefault();e.stopImmediatePropagation();longTip=null;tipHideTimer=setTimeout(hideTip,1800)}},true);
+
 function updateKeyboardLayout(){const focused=document.activeElement===$('answer'),touch= navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches,shrunken=vv&&vv.height+120<document.documentElement.clientHeight;controls.hidden=focused&&touch&&(shrunken||innerHeight<500)}
 $('answer').addEventListener('focus',updateKeyboardLayout);$('answer').addEventListener('blur',updateKeyboardLayout);vv?.addEventListener('resize',updateKeyboardLayout);window.addEventListener('resize',updateKeyboardLayout);
 

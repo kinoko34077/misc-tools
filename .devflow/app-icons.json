@@ -1,0 +1,35 @@
+{
+  "publicBaseUrl": "https://kinoko34077.github.io/misc-tools/",
+  "apps": [
+    {
+      "entry": "index.html",
+      "svg": "icon.svg",
+      "touch": "apple-touch-icon.png",
+      "png192": "icon-192.png",
+      "png512": "icon-512.png",
+      "manifest": "manifest.webmanifest",
+      "createManifest": {
+        "name": "Misc Tools",
+        "short_name": "Misc Tools",
+        "start_url": "./index.html",
+        "scope": "./",
+        "display": "browser"
+      }
+    },
+    {
+      "entry": "morse-lab/index.html",
+      "svg": "morse-lab/icon.svg",
+      "touch": "morse-lab/apple-touch-icon.png",
+      "png192": "morse-lab/icon-192.png",
+      "png512": "morse-lab/icon-512.png",
+      "manifest": "morse-lab/manifest.webmanifest",
+      "createManifest": {
+        "name": "Morse Lab",
+        "short_name": "Morse Lab",
+        "start_url": "./index.html",
+        "scope": "./",
+        "display": "browser"
+      }
+    }
+  ]
+}

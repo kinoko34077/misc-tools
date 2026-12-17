@@ -36,3 +36,12 @@ jobs:
         env:
           HEAD_SHA: ${{ github.sha }}
         run: git diff --check "$HEAD_SHA^" "$HEAD_SHA"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '22'
+      - name: Verify APP-ICON-1 registration
+        run: |
+          cli=$(mktemp --suffix=.mjs)
+          trap 'rm -f "$cli"' EXIT
+          curl -fsSL https://raw.githubusercontent.com/kinoko34077/kinotch-site-kit/8222343c0c218e30f9be0f2c8addd98edef324e8/packages/features/app-icons.mjs -o "$cli"
+          node "$cli" verify docs .devflow/app-icons.json
